@@ -1,0 +1,102 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./client";
+import type { Approvals, ApprovalSummary, Expense, ExpenseCategory, ExpenseOverview, MyExpenses, ReceiptImage } from "./types";
+
+// A decision or a new claim changes the admin overview, the staff list and the dashboard figures.
+function useRefreshExpenses() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: ["expenses"] });
+}
+
+// ---------- Admin ----------
+
+export interface ExpenseFilter {
+  month: string;
+  userId?: string;
+  from?: string; // with `to`: a range of expense dates, used instead of the month
+  to?: string;
+}
+
+export function useExpenseOverview(f: ExpenseFilter) {
+  const query = new URLSearchParams(f.from && f.to ? { from: f.from, to: f.to } : { month: f.month });
+  if (f.userId) query.set("userId", f.userId);
+  return useQuery({
+    queryKey: ["expenses", "admin", query.toString()],
+    queryFn: () => api<ExpenseOverview>(`/expenses?${query.toString()}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useDecideExpense() {
+  const done = useRefreshExpenses();
+  return useMutation({
+    mutationFn: (v: { id: string; decision: "APPROVED" | "REJECTED"; note?: string | null }) =>
+      api<Expense>(`/expenses/${v.id}/decision`, { method: "POST", body: JSON.stringify({ decision: v.decision, note: v.note ?? null }) }),
+    onSettled: done,
+  });
+}
+
+export function usePayExpenses() {
+  const done = useRefreshExpenses();
+  return useMutation({
+    mutationFn: (ids: string[]) => api<{ paidCount: number; paidPaise: number }>("/expenses/pay", { method: "POST", body: JSON.stringify({ ids }) }),
+    onSettled: done,
+  });
+}
+
+export function useUnpayExpense() {
+  const done = useRefreshExpenses();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/expenses/${id}/unpay`, { method: "POST" }),
+    onSettled: done,
+  });
+}
+
+// The receipt photo. Fetched only when someone opens it; a receipt never changes, so it is kept while the app is open.
+export function useReceipt(id: string) {
+  return useQuery({ queryKey: ["receipt", id], queryFn: () => api<ReceiptImage>(`/expenses/${id}/receipt`), staleTime: Infinity, retry: false });
+}
+
+// ---------- Sub admin ----------
+
+// Asked by every staff member: it decides whether the approvals card is shown at all.
+export function useApprovalSummary() {
+  return useQuery({ queryKey: ["expenses", "approvals", "summary"], queryFn: () => api<ApprovalSummary>("/me/approvals/summary"), refetchInterval: 60_000 });
+}
+
+export function useApprovals() {
+  return useQuery({ queryKey: ["expenses", "approvals", "list"], queryFn: () => api<Approvals>("/me/approvals"), refetchInterval: 60_000 });
+}
+
+export function useCheckExpense() {
+  const done = useRefreshExpenses();
+  return useMutation({
+    mutationFn: (v: { id: string; decision: "APPROVED" | "REJECTED"; note?: string | null }) =>
+      api<Expense>(`/me/approvals/${v.id}/decision`, { method: "POST", body: JSON.stringify({ decision: v.decision, note: v.note ?? null }) }),
+    onSettled: done,
+  });
+}
+
+// ---------- Staff (own data) ----------
+
+export function useMyExpenses() {
+  // Someone else moves a claim along, so ask again now and then.
+  return useQuery({ queryKey: ["expenses", "me"], queryFn: () => api<MyExpenses>("/me/expenses"), refetchInterval: 30_000 });
+}
+
+export function useCreateExpense() {
+  const done = useRefreshExpenses();
+  return useMutation({
+    mutationFn: (v: { category: ExpenseCategory; amountPaise: number; date: string; note: string; receipt: string }) =>
+      api<Expense>("/me/expenses", { method: "POST", body: JSON.stringify(v) }),
+    onSuccess: done,
+  });
+}
+
+export function useCancelExpense() {
+  const done = useRefreshExpenses();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/me/expenses/${id}`, { method: "DELETE" }),
+    onSuccess: done,
+  });
+}
