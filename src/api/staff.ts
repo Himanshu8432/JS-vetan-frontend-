@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { StaffDetail, StaffInput, StaffList, StaffMember, StaffStatusFilter, Team } from "./types";
+import type { StaffDetail, StaffInput, StaffList, StaffMember, StaffSensitive, StaffStatusFilter, Team } from "./types";
 
 export function useStaffList(search: string, status: StaffStatusFilter) {
   return useQuery({
@@ -12,6 +12,17 @@ export function useStaffList(search: string, status: StaffStatusFilter) {
 
 export function useStaffMember(id: string) {
   return useQuery({ queryKey: ["staff", "detail", id], queryFn: () => api<StaffDetail>(`/staff/${id}`) });
+}
+
+// The full Aadhaar, PAN and bank numbers. Fetched only while the admin has tapped "Show", and dropped from memory as soon as they hide it.
+export function useStaffSensitive(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["staff", "sensitive", id],
+    queryFn: () => api<StaffSensitive>(`/staff/${id}/sensitive`),
+    enabled,
+    gcTime: 0,
+    staleTime: 0,
+  });
 }
 
 export function useTeams() {

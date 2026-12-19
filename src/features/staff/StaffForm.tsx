@@ -9,6 +9,7 @@ import { TextField } from "../../components/TextField";
 import { isValidIso, todayIso } from "../../lib/date";
 import { formatMobile, paiseToRupeesInput, rupeesInputToPaise } from "../../lib/format";
 import { colors, font } from "../../theme/theme";
+import { useBankId } from "./bankId";
 
 const MAX_SALARY_PAISE = 100_000_000; // keep in step with the API limits
 const MAX_DAILY_WAGE_PAISE = 5_000_000;
@@ -37,6 +38,7 @@ export function StaffForm({ initial, submitLabel, onSubmit }: Props) {
   const daily = payType === "DAILY";
   const [joinedOn, setJoinedOn] = useState(initial?.joinedOn ?? todayIso());
   const [address, setAddress] = useState(initial?.address ?? "");
+  const bankId = useBankId(initial, name);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -57,8 +59,10 @@ export function StaffForm({ initial, submitLabel, onSubmit }: Props) {
     if (!isValidIso(joinedOn)) e.joinedOn = "Enter a valid date (YYYY-MM-DD)";
     else if (joinedOn > todayIso()) e.joinedOn = "Joining date cannot be in the future";
 
+    // Checked every time, so all the mistakes on the form show at once.
+    const extra = bankId.validate();
     setErrors(e);
-    if (Object.keys(e).length > 0 || paise === null) return null;
+    if (Object.keys(e).length > 0 || !extra.ok || paise === null) return null;
 
     return {
       name: name.trim(),
@@ -70,6 +74,7 @@ export function StaffForm({ initial, submitLabel, onSubmit }: Props) {
       dailyWagePaise: daily ? paise : 0,
       joinedOn,
       address: address.trim() || null,
+      ...extra.input,
     };
   }
 
@@ -143,6 +148,8 @@ export function StaffForm({ initial, submitLabel, onSubmit }: Props) {
           placeholder={daily ? "700" : "18000"}
         />
         <DateField label="Date of joining" value={joinedOn} onChange={(v) => { setJoinedOn(v); clear("joinedOn"); }} error={errors.joinedOn} maximumDate={new Date()} />
+
+        {bankId.section}
 
         {formError ? (
           <View style={styles.formError} accessibilityLiveRegion="polite">

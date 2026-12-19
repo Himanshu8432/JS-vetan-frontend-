@@ -8,6 +8,7 @@ import { Button } from "../../../../components/Button";
 import { ScreenHeader } from "../../../../components/ScreenHeader";
 import { StatusPill } from "../../../../components/StatusPill";
 import { TempPasswordModal } from "../../../../components/TempPasswordModal";
+import { BankIdCard } from "../../../../features/staff/BankIdCard";
 import { confirmAction } from "../../../../lib/confirm";
 import { ago, mapsUrl } from "../../../../features/location/format";
 import { STATUS_META } from "../../../../lib/attendanceStyle";
@@ -174,6 +175,8 @@ export default function StaffProfile() {
             </View>
           ))}
         </View>
+
+        <BankIdCard staff={s} />
 
         {actionError ? (
           <View style={styles.error} accessibilityLiveRegion="polite">

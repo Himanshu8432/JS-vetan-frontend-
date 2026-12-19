@@ -25,6 +25,10 @@ export interface StaffMember {
   joinedOn: string;
   address: string | null;
   isSubAdmin: boolean;
+  // Admin only. Only masked values ever arrive with the staff list and profile; the full numbers come from /staff/:id/sensitive.
+  bank: { holderName: string | null; bankName: string | null; ifsc: string | null; accountMasked: string } | null;
+  aadhaarMasked: string | null;
+  panMasked: string | null;
 }
 
 export interface StaffList {
@@ -50,6 +54,16 @@ export interface StaffInput {
   dailyWagePaise: number;
   joinedOn: string;
   address: string | null;
+  // Optional bank and ID details. Left out = unchanged (when editing), null = remove, a value = save.
+  bank?: { holderName?: string; bankName?: string | null; accountNumber?: string; ifsc?: string } | null;
+  aadhaar?: string | null;
+  pan?: string | null;
+}
+
+export interface StaffSensitive {
+  bank: { holderName: string | null; bankName: string | null; ifsc: string | null; accountNumber: string } | null;
+  aadhaar: string | null;
+  pan: string | null;
 }
 
 // ---------- Attendance and leave ----------
