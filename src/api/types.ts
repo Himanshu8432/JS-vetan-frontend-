@@ -87,6 +87,7 @@ export interface AttendanceRow {
   checkOutAt: string | null;
   hasPhotos: boolean;
   hasLocation: boolean;
+  markedByAdmin: boolean; // the admin set this by hand and the person did not check in
 }
 
 export interface AttendanceDay {
@@ -101,6 +102,7 @@ export interface AttendanceRecord {
   status: AttendanceStatus;
   checkInAt: string | null;
   checkOutAt: string | null;
+  markedByAdmin: boolean;
 }
 
 // One side of a day (check-in or check-out): when, the selfie and where it was taken.

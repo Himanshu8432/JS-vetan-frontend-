@@ -117,7 +117,10 @@ export default function MyAttendance() {
                     </View>
                     <View>
                       <Text style={styles.exTitle}>{meta.label}</Text>
-                      <Text style={styles.exSub}>{formatDayLong(d.date)}</Text>
+                      <Text style={styles.exSub}>
+                        {formatDayLong(d.date)}
+                        {d.markedByAdmin ? " · Marked by admin" : ""}
+                      </Text>
                     </View>
                   </View>
                 );

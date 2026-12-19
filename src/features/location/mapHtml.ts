@@ -9,7 +9,7 @@ export interface MapMarker {
   initials: string; // shown inside the round pin
   bg: string; // pin colours (same as the staff avatar)
   fg: string;
-  live: boolean; // at work right now (green ring) or not (grey ring)
+  live: boolean; // at work right now (red ring) or not (grey ring)
 }
 
 // photos: marker id -> JPEG as base64 (the person's check-in selfie). Sent once, apart from the markers, because it is large.
@@ -26,12 +26,12 @@ export const MAP_HTML = `<!doctype html>
 <style>
   html, body, #map { height: 100%; margin: 0; background: #E6EEF9; font-family: sans-serif; }
   .pin { display: flex; flex-direction: column; align-items: center; }
-  .pin .dot { width: 38px; height: 38px; border-radius: 50%; box-sizing: border-box; border: 3px solid #fff; display: flex; align-items: center;
-              justify-content: center; font-weight: 700; font-size: 14px; box-shadow: 0 1px 5px rgba(0,0,0,.45); }
+  .pin .dot { width: 19px; height: 19px; border-radius: 50%; box-sizing: border-box; border: 2px solid #fff; display: flex; align-items: center;
+              justify-content: center; font-weight: 700; font-size: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
   .pin .dot.has-photo { background-size: cover; background-position: center; color: transparent; }
   .pop img { display: block; width: 64px; height: 64px; border-radius: 8px; object-fit: cover; margin-bottom: 6px; }
-  .pin .tag { margin-top: 3px; max-width: 110px; padding: 1px 7px; border-radius: 9px; background: rgba(255,255,255,.95); color: #1A2433;
-              font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .pin .tag { margin-top: 2px; max-width: 90px; padding: 0 5px; border-radius: 7px; background: rgba(255,255,255,.95); color: #1A2433;
+              font-size: 9px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
   .leaflet-div-icon { background: none; border: 0; }
   .pop b { display: block; font-size: 14px; }
   .pop span { font-size: 12px; color: #555; }
@@ -74,12 +74,12 @@ export const MAP_HTML = `<!doctype html>
     dot.style.background = m.bg;
     dot.style.color = photos[m.id] ? "transparent" : m.fg;
     if (photos[m.id]) { dot.className = "dot has-photo"; dot.style.backgroundImage = "url(data:image/jpeg;base64," + photos[m.id] + ")"; }
-    dot.style.borderColor = m.live ? "#1F9D55" : "#9AA4B2";
+    dot.style.borderColor = m.live ? "#E5242B" : "#9AA4B2";
     var tag = document.createElement("div");
     tag.className = "tag";
     tag.textContent = m.name.split(" ")[0];
     box.appendChild(dot); box.appendChild(tag);
-    return L.divIcon({ html: box, className: "", iconSize: [110, 62], iconAnchor: [55, 19], popupAnchor: [0, -20] });
+    return L.divIcon({ html: box, className: "", iconSize: [90, 34], iconAnchor: [45, 10], popupAnchor: [0, -10] });
   }
 
   function setMarkers(items) {

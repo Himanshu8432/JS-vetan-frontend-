@@ -221,7 +221,7 @@ export default function StaffProfile() {
         />
         <Button
           label={inactive ? "Reactivate staff" : "Deactivate staff"}
-          variant={inactive ? "outline" : "danger-soft"}
+          variant="outline"
           loading={update.isPending}
           style={{ marginTop: 10 }}
           onPress={() =>
@@ -240,7 +240,7 @@ export default function StaffProfile() {
           label="Delete staff"
           variant="danger-soft"
           loading={remove.isPending}
-          style={{ marginTop: 10 }}
+          style={{ marginTop: 28 }}
           onPress={() =>
             confirmAction({
               title: `Delete ${s.name}?`,

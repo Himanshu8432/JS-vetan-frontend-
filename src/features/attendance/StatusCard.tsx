@@ -31,7 +31,7 @@ export function StatusCard() {
     icon = "cloud-offline-outline";
   } else if (record?.status === "PRESENT") {
     title = record.checkOutAt ? "You've checked out" : "You're marked Present";
-    detail = times;
+    detail = times ?? (record.markedByAdmin ? "Marked present by your admin." : null);
     icon = "checkmark-circle";
   } else if (record?.status === "ABSENT") {
     title = "You're marked Absent";

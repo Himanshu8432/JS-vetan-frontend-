@@ -172,6 +172,7 @@ export default function AdminAttendance() {
                     {item.name}
                   </Text>
                   {item.status === "LEAVE" ? <Text style={styles.sub}>On leave</Text> : item.status === null ? <Text style={styles.sub}>Not marked</Text> : null}
+                  {item.markedByAdmin ? <Text style={styles.byAdmin}>Marked by admin</Text> : null}
                   {item.checkInAt ? (
                     <>
                       <Text style={styles.sub}>In {formatTime(item.checkInAt)}</Text>
@@ -225,6 +226,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 10, marginBottom: 8 },
   name: { fontSize: font.size.md, fontWeight: font.weight.semibold, color: colors.text },
   sub: { fontSize: font.size.xs, color: colors.muted, marginTop: 1 },
+  byAdmin: { fontSize: font.size.xs, color: colors.primary, fontWeight: font.weight.semibold, marginTop: 1 },
   who: { flex: 1, flexDirection: "row", alignItems: "center" },
   view: { fontSize: font.size.xs, color: colors.primary, fontWeight: font.weight.semibold, marginTop: 2 },
   marks: { flexDirection: "row", gap: 6 },
