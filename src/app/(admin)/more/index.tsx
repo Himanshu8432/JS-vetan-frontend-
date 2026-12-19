@@ -52,36 +52,6 @@ export default function More() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
-          <Pressable
-            style={[styles.item, styles.itemBorder]}
-            onPress={() => router.push("/more/tasks")}
-            accessibilityRole="button"
-            accessibilityLabel="Tasks"
-          >
-            <View style={styles.icon}>
-              <Ionicons name="checkbox-outline" size={20} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.itemTitle}>Tasks</Text>
-              <Text style={styles.itemSub}>Give staff work and follow it up</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-          </Pressable>
-          <Pressable
-            style={[styles.item, styles.itemBorder]}
-            onPress={() => router.push("/more/holidays")}
-            accessibilityRole="button"
-            accessibilityLabel="Holidays"
-          >
-            <View style={styles.icon}>
-              <Ionicons name="sunny-outline" size={20} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.itemTitle}>Holidays</Text>
-              <Text style={styles.itemSub}>Company holidays everyone can see</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-          </Pressable>
         </View>
 
         <AccountCard />

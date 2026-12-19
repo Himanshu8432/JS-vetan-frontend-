@@ -51,6 +51,18 @@ export function useUpdateStaff(id: string) {
   });
 }
 
+// Permanent. Everything of theirs (attendance, ledger, expenses, salary records) is deleted with them.
+export function useDeleteStaff(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<null>(`/staff/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: ["staff", id] });
+      return qc.invalidateQueries();
+    },
+  });
+}
+
 export function useResetPassword(id: string) {
   return useMutation({
     mutationFn: () => api<{ temporaryPassword: string }>(`/staff/${id}/reset-password`, { method: "POST" }),

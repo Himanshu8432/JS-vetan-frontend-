@@ -80,6 +80,7 @@ function RootStack({ role }: { role: "ADMIN" | "STAFF" | undefined }) {
       </Stack.Protected>
       <Stack.Protected guard={!!role}>
         <Stack.Screen name="change-password" />
+        <Stack.Screen name="edit-profile" />
         <Stack.Screen name="notifications" />
       </Stack.Protected>
     </Stack>

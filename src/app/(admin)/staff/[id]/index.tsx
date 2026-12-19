@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useResetPassword, useStaffMember, useUpdateStaff } from "../../../../api/staff";
+import { useDeleteStaff, useResetPassword, useStaffMember, useUpdateStaff } from "../../../../api/staff";
 import { Avatar } from "../../../../components/Avatar";
 import { Button } from "../../../../components/Button";
 import { ScreenHeader } from "../../../../components/ScreenHeader";
@@ -21,6 +21,7 @@ export default function StaffProfile() {
   const { data: s, isLoading, error, refetch } = useStaffMember(id);
   const update = useUpdateStaff(id);
   const reset = useResetPassword(id);
+  const remove = useDeleteStaff(id);
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -231,6 +232,25 @@ export default function StaffProfile() {
               confirmLabel: inactive ? "Reactivate" : "Deactivate",
               destructive: !inactive,
               onConfirm: () => run(() => update.mutateAsync({ status: inactive ? "ACTIVE" : "INACTIVE" })),
+            })
+          }
+        />
+        <Button
+          label="Delete staff"
+          variant="danger-soft"
+          loading={remove.isPending}
+          style={{ marginTop: 10 }}
+          onPress={() =>
+            confirmAction({
+              title: `Delete ${s.name}?`,
+              message: `This permanently deletes ${s.name} and all of their attendance, advances, expenses and salary records. It cannot be undone.\n\nTo keep the records, choose Deactivate instead.`,
+              confirmLabel: "Delete",
+              destructive: true,
+              onConfirm: () =>
+                run(async () => {
+                  await remove.mutateAsync();
+                  router.back();
+                }),
             })
           }
         />
