@@ -18,3 +18,14 @@ export function useLocationOverview() {
     refetchInterval: 60_000,
   });
 }
+
+// Today's check-in selfies (userId -> base64 JPEG) for the faces on the map. They do not change during the day,
+// so they are fetched once and kept, instead of every minute like the positions.
+export function useLocationPhotos() {
+  return useQuery({
+    queryKey: ["locations", "photos"],
+    queryFn: () => api<{ today: string; photos: Record<string, string> }>("/locations/photos"),
+    staleTime: 10 * 60_000,
+    select: (d) => d.photos,
+  });
+}

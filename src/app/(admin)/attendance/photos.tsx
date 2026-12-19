@@ -52,7 +52,7 @@ export default function PunchPhotos() {
 
   const markers = useMemo<MapMarker[]>(() => {
     const of = (id: string, label: string, p: AttendancePunch | null | undefined) =>
-      p && p.lat != null && p.lng != null ? [{ id, name: label, sub: formatTime(p.at), lat: p.lat, lng: p.lng }] : [];
+      p && p.lat != null && p.lng != null ? [{ id, name: label, sub: formatTime(p.at), lat: p.lat, lng: p.lng, initials: id === "in" ? "IN" : "OUT", bg: id === "in" ? "#DDF3D6" : "#E6EEF9", fg: id === "in" ? "#2F7A25" : "#0B4A9E", live: id === "in" }] : [];
     return [...of("in", "Check-in", data?.in), ...of("out", "Check-out", data?.out)];
   }, [data]);
 

@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocationOverview } from "../../../api/location";
+import { useLocationOverview, useLocationPhotos } from "../../../api/location";
 import type { LocationItem } from "../../../api/types";
-import { Avatar } from "../../../components/Avatar";
+import { Avatar, initials, pick } from "../../../components/Avatar";
 import { ScreenHeader } from "../../../components/ScreenHeader";
 import { ago, mapsUrl } from "../../../features/location/format";
 import type { MapMarker } from "../../../features/location/mapHtml";
@@ -21,6 +21,7 @@ function statusLine(i: LocationItem): string {
 
 export default function StaffLocation() {
   const { data, isLoading, error, refetch, isFetching } = useLocationOverview();
+  const photos = useLocationPhotos().data;
   const [focus, setFocus] = useState<{ id: string; nonce: number } | null>(null);
 
   const markers = useMemo<MapMarker[]>(
@@ -33,6 +34,10 @@ export default function StaffLocation() {
           sub: `${statusLine(i)}${i.checkedInAt ? ` · checked in ${formatTime(i.checkedInAt)}` : ""}`,
           lat: i.position!.lat,
           lng: i.position!.lng,
+          initials: initials(i.name),
+          bg: pick(i.name).bg,
+          fg: pick(i.name).fg,
+          live: i.attendance === "PRESENT" && !i.checkedOutAt,
         })),
     [data],
   );
@@ -53,7 +58,7 @@ export default function StaffLocation() {
 
         {data ? (
           <>
-            <StaffMap markers={markers} focus={focus} />
+            <StaffMap markers={markers} photos={photos} focus={focus} />
             <Text style={styles.summary} accessibilityLiveRegion="polite">
               {data.counts.onMap} on the map · {data.counts.atWork} of {data.counts.total} at work today
             </Text>

@@ -81,7 +81,7 @@ export default function TaskForm() {
   return (
     <View style={styles.page}>
       <ScreenHeader title={editing ? "Edit task" : "New task"} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           {editing && !loaded ? (
             <Text style={styles.hint}>{all.isLoading ? "Loading…" : "This task was not found. It may have been deleted."}</Text>

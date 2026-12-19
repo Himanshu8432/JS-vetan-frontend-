@@ -51,7 +51,7 @@ export default function RequestAdvance() {
   return (
     <View style={styles.page}>
       <ScreenHeader title="Request advance" />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           {waiting ? (
             <View style={styles.notice} accessibilityLiveRegion="polite">

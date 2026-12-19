@@ -10,8 +10,7 @@ i18n.use(initReactI18next).init({
   resources: {
     en: {
       translation: {
-        appSlogan: "A COMPLETE SOLUTION",
-        appTagline: "Attendance, advances & salary — all in one place.",
+        appSlogan: "A COMPLETE SOLUTION OF ENGINEERING",
         signIn: "Sign in",
         chooseHow: "Choose how you'd like to continue",
         admin: "Admin",

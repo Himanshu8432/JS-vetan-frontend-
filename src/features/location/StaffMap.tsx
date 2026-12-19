@@ -6,12 +6,13 @@ import { MAP_HTML, type MapMarker, type MapMessage } from "./mapHtml";
 
 interface Props {
   markers: MapMarker[];
+  photos?: Record<string, string>;
   focus: { id: string; nonce: number } | null;
   height?: number;
 }
 
 // Phone version: the map page runs in a WebView and we send it messages as the data changes.
-export function StaffMap({ markers, focus, height = 280 }: Props) {
+export function StaffMap({ markers, photos, focus, height = 280 }: Props) {
   const ref = useRef<WebView<unknown>>(null);
   const loaded = useRef(false);
 
@@ -25,6 +26,10 @@ export function StaffMap({ markers, focus, height = 280 }: Props) {
   }, [markers]);
 
   useEffect(() => {
+    if (loaded.current && photos) send({ type: "photos", items: photos });
+  }, [photos]);
+
+  useEffect(() => {
     if (loaded.current && focus) send({ type: "focus", id: focus.id });
   }, [focus]);
 
@@ -36,6 +41,7 @@ export function StaffMap({ markers, focus, height = 280 }: Props) {
         source={{ html: MAP_HTML, baseUrl: "https://vetan.app/" }}
         onLoadEnd={() => {
           loaded.current = true;
+          if (photos) send({ type: "photos", items: photos });
           send({ type: "markers", items: markers });
           if (focus) send({ type: "focus", id: focus.id });
         }}

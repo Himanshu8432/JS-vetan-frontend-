@@ -52,7 +52,7 @@ export default function Leave() {
   return (
     <View style={styles.page}>
       <ScreenHeader title="Request leave" />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <DateField
             label="From"

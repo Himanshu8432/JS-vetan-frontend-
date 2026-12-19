@@ -71,9 +71,9 @@ export function useBankId(initial: StaffMember | undefined, staffName: string) {
       const acc = cleanAccountNumber(account);
       const code = cleanIfsc(ifsc);
       if (holderName.length < 2) e.holder = "Enter the account holder's name";
-      if (!acc) e.account = "Enter a valid account number (9 to 18 digits)";
+      if (!acc) e.account = account.trim() ? "Enter a valid account number (9 to 18 digits)" : "Needed because another bank field is filled. Clear the bank fields to skip them.";
       else if (cleanAccountNumber(again) !== acc) e.again = "The two account numbers do not match";
-      if (!code) e.ifsc = "Enter a valid IFSC code, like SBIN0001234";
+      if (!code) e.ifsc = ifsc.trim() ? "Enter a valid IFSC code, like SBIN0001234" : "Needed because another bank field is filled. Clear the bank fields to skip them.";
       if (acc && code && !e.holder && !e.again) out.bank = { holderName, bankName: bankName.trim() || null, accountNumber: acc, ifsc: code };
     }
 

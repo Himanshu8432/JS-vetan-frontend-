@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { type ComponentRef, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Alert,
   Image,
+  ImageBackground,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -18,6 +19,7 @@ import { Button } from "../components/Button";
 import { useAuth } from "../store/auth";
 import { colors, font, radius } from "../theme/theme";
 
+const HERO_PHOTO = require("../../assets/login-hero.jpg");
 const LOGO_MARK = require("../../assets/logo-mark-white.png");
 
 type Role = "ADMIN" | "STAFF";
@@ -31,6 +33,9 @@ export default function SignIn() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Keep the field being typed in above the keyboard (the sheet is taller than the space left).
+  const keepInView = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
 
   const mobileDigits = mobile.replace(/\D/g, "");
   const canSubmit = mobileDigits.length === 10 && password.length > 0;
@@ -50,14 +55,16 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.hero}>
-            <Image source={LOGO_MARK} style={styles.logoMark} accessibilityLabel="Vetan" />
-            <Text style={styles.brand}>VETAN</Text>
-            <Text style={styles.slogan}>{t("appSlogan")}</Text>
-            <Text style={styles.tagline}>{t("appTagline")}</Text>
-          </View>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <ImageBackground source={HERO_PHOTO} resizeMode="cover" style={styles.heroPhoto} accessibilityIgnoresInvertColors>
+            <View style={styles.heroTint} />
+            <View style={styles.hero}>
+              <Image source={LOGO_MARK} style={styles.logoMark} accessibilityLabel="Vetan" />
+              <Text style={styles.brand}>VETAN</Text>
+              <Text style={styles.slogan}>{t("appSlogan")}</Text>
+            </View>
+          </ImageBackground>
 
           <View style={styles.sheet}>
             <Text style={styles.heading}>{t("signIn")}</Text>
@@ -92,6 +99,7 @@ export default function SignIn() {
                 keyboardType="number-pad"
                 autoComplete="tel"
                 textContentType="telephoneNumber"
+                onFocus={keepInView}
                 accessibilityLabel={t("mobileNumber")}
               />
             </View>
@@ -108,6 +116,7 @@ export default function SignIn() {
                 autoCapitalize="none"
                 autoComplete="current-password"
                 textContentType="password"
+                onFocus={keepInView}
                 onSubmitEditing={submit}
                 accessibilityLabel={t("password")}
               />
@@ -147,12 +156,15 @@ export default function SignIn() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.primary },
   scroll: { flexGrow: 1 },
-  hero: { padding: 28, paddingTop: 40, paddingBottom: 36 },
-  logoMark: { width: 64, height: 65, resizeMode: "contain", marginBottom: 14 },
+  // The photo sits behind the blue: the tint keeps the logo and text readable and the screen on-brand.
+  heroPhoto: { backgroundColor: colors.primary },
+  heroTint: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(11,74,158,0.80)" },
+  hero: { padding: 28, paddingTop: 40, paddingBottom: 64 },
+  logoMark: { width: 68, height: 88, resizeMode: "contain", marginBottom: 14 },
   brand: { color: colors.white, fontSize: font.size.xl, fontWeight: font.weight.bold, letterSpacing: 7 },
   slogan: { color: "rgba(255,255,255,0.9)", fontSize: 11, fontWeight: "600", letterSpacing: 2.6, marginTop: 4 },
-  tagline: { color: "rgba(255,255,255,0.8)", fontSize: font.size.sm, marginTop: 6, maxWidth: 260 },
   sheet: {
+    marginTop: -28,
     flex: 1,
     backgroundColor: colors.bg,
     borderTopLeftRadius: 28,

@@ -94,7 +94,7 @@ export function StaffForm({ initial, submitLabel, onSubmit }: Props) {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.section}>BASIC DETAILS</Text>
         <TextField label="Full name" value={name} onChangeText={(v) => { setName(v); clear("name"); }} error={errors.name} maxLength={80} autoCapitalize="words" />
