@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { usePayrollReport } from "../../../api/payroll";
 import { Avatar } from "../../../components/Avatar";
 import { Button } from "../../../components/Button";
+import { MonthYearField } from "../../../components/MonthYearField";
 import { ScreenHeader } from "../../../components/ScreenHeader";
 import { StatusPill } from "../../../components/StatusPill";
 import { paidDays } from "../../../features/payroll/payText";
@@ -54,9 +55,16 @@ export default function SalaryReport() {
         <Pressable onPress={() => setMonth(shiftMonth(month, -1))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Previous month" style={styles.arrow}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text style={styles.monthText} accessibilityLiveRegion="polite">
-          {monthLabel(month)}
-        </Text>
+        <MonthYearField value={month} onChange={setMonth} maxMonth={thisMonth}>
+          {(open) => (
+            <Pressable onPress={open} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${monthLabel(month)}. Tap to pick another month or year`} style={styles.monthPick}>
+              <Text style={styles.monthText} accessibilityLiveRegion="polite">
+                {monthLabel(month)}
+              </Text>
+              <Ionicons name="chevron-down" size={16} color={colors.muted} />
+            </Pressable>
+          )}
+        </MonthYearField>
         <Pressable
           onPress={() => setMonth(shiftMonth(month, 1))}
           disabled={month >= thisMonth}
@@ -162,6 +170,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   monthBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, height: 52, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },
   arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  monthPick: { flexDirection: "row", alignItems: "center", gap: 6 },
   monthText: { fontSize: font.size.md, fontWeight: font.weight.semibold, color: colors.text },
   hero: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: 18, marginBottom: 14 },
   heroLabel: { color: "#C9DBF5", fontSize: font.size.sm },

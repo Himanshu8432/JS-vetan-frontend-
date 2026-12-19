@@ -379,6 +379,16 @@ export interface ExpenseOverview {
   decided: ReviewedExpense[];
 }
 
+// One person's approved claims for a month: the expense slip.
+export interface ExpenseStatement {
+  month: string;
+  companyName: string;
+  companyAddress: string | null;
+  employee: { name: string; employeeCode: string; designation: string; team: string | null; joinedOn: string };
+  items: { id: string; date: string; category: ExpenseCategory; note: string; amountPaise: number; paidOn: string | null }[];
+  totals: { totalPaise: number; paidPaise: number; unpaidPaise: number; notIncludedCount: number };
+}
+
 // ---------- Location ----------
 
 export interface MapPosition {

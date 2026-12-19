@@ -4,12 +4,15 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMyLedger } from "../../api/ledger";
+import { fetchMyExpenseStatement } from "../../api/expenses";
 import { fetchMyPayslip, useMySalary } from "../../api/payroll";
 import { Button } from "../../components/Button";
+import { MonthYearField } from "../../components/MonthYearField";
+import { SlipChoiceModal, type SlipKind } from "../../components/SlipChoiceModal";
 import { EntryRow } from "../../features/ledger/EntryRow";
 import { paidDays } from "../../features/payroll/payText";
-import { payslipHtml, sharePdf } from "../../features/payroll/pdf";
-import { formatDate, monthLabel } from "../../lib/date";
+import { combinedHtml, expenseSlipHtml, payslipHtml, sharePdf } from "../../features/payroll/pdf";
+import { formatDate, monthLabel, shiftMonth, todayIso } from "../../lib/date";
 import { formatInr } from "../../lib/format";
 import { colors, font, radius } from "../../theme/theme";
 
@@ -17,26 +20,37 @@ export default function MySalary() {
   const salary = useMySalary();
   const ledger = useMyLedger();
   const [busyMonth, setBusyMonth] = useState<string | null>(null);
+  const [choosingMonth, setChoosingMonth] = useState<string | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
 
   const loading = salary.isLoading || ledger.isLoading;
   const failed = (salary.error && !salary.data) || (ledger.error && !ledger.data);
   const refreshing = (salary.isFetching || ledger.isFetching) && !loading;
 
-  async function download(month: string) {
+  async function download(month: string, kind: SlipKind) {
+    setChoosingMonth(null);
     setPdfError(null);
     setBusyMonth(month);
     try {
-      const doc = await fetchMyPayslip(month);
-      await sharePdf(payslipHtml(doc.row, doc.companyName, doc.companyAddress), `Payslip ${monthLabel(month)}`);
+      if (kind === "EXPENSE") {
+        await sharePdf(expenseSlipHtml(await fetchMyExpenseStatement(month)), `Expense slip ${monthLabel(month)}`);
+      } else {
+        const doc = await fetchMyPayslip(month);
+        if (kind === "SALARY") await sharePdf(payslipHtml(doc.row, doc.companyName, doc.companyAddress), `Payslip ${monthLabel(month)}`);
+        else await sharePdf(combinedHtml(doc.row, await fetchMyExpenseStatement(month)), `Salary and expenses ${monthLabel(month)}`);
+      }
     } catch (e) {
-      setPdfError(e instanceof Error ? e.message : "Could not create the payslip.");
+      const notFound = e instanceof Error && /no payslip/i.test(e.message);
+      setPdfError(notFound ? `There is no payslip for ${monthLabel(month)} yet. It appears once your salary for that month is paid.` : e instanceof Error ? e.message : "Could not create the payslip.");
     } finally {
       setBusyMonth(null);
     }
   }
 
   const est = salary.data?.estimate ?? null;
+  // Starts on the latest paid month, otherwise last month.
+  const chosenMonth = pickedMonth ?? salary.data?.payslips[0]?.month ?? shiftMonth(todayIso().slice(0, 7), -1);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -105,6 +119,12 @@ export default function MySalary() {
               <Button label="Request advance" onPress={() => router.push("/advance")} variant="outline" style={{ paddingHorizontal: 14 }} />
             </View>
 
+            <Text style={styles.section}>DOWNLOAD A PAYSLIP</Text>
+            <View style={[styles.card, { padding: 14 }]}>
+              <MonthYearField label="Month and year" value={chosenMonth} onChange={(m) => { setPdfError(null); setPickedMonth(m); }} />
+              <Button label="Download" onPress={() => setChoosingMonth(chosenMonth)} loading={busyMonth === chosenMonth} disabled={busyMonth !== null} style={{ marginTop: 12 }} />
+            </View>
+
             <Text style={styles.section}>PAYSLIPS</Text>
             {pdfError ? (
               <View style={styles.error} accessibilityLiveRegion="polite">
@@ -124,7 +144,7 @@ export default function MySalary() {
                       </Text>
                     </View>
                     <Pressable
-                      onPress={() => download(p.month)}
+                      onPress={() => setChoosingMonth(p.month)}
                       disabled={busyMonth !== null}
                       accessibilityRole="button"
                       accessibilityLabel={`Download payslip for ${monthLabel(p.month)}`}
@@ -152,6 +172,7 @@ export default function MySalary() {
           </>
         )}
       </ScrollView>
+      <SlipChoiceModal visible={choosingMonth !== null} monthText={choosingMonth ? monthLabel(choosingMonth) : ""} onClose={() => setChoosingMonth(null)} onChoose={(kind) => choosingMonth && download(choosingMonth, kind)} />
     </SafeAreaView>
   );
 }

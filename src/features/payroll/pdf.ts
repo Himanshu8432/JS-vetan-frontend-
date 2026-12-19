@@ -1,7 +1,8 @@
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
-import type { PayrollReport, PayrollRow } from "../../api/types";
+import type { ExpenseStatement, PayrollReport, PayrollRow } from "../../api/types";
+import { CATEGORY_META } from "../expenses/categories";
 import { formatDate, monthLabel } from "../../lib/date";
 import { formatInr } from "../../lib/format";
 import { amountInWords } from "../../lib/words";
@@ -58,7 +59,7 @@ function page(title: string, body: string): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${STYLE}</style></head><body>${body}</body></html>`;
 }
 
-export function payslipHtml(row: PayrollRow, companyName: string, companyAddress: string | null = null): string {
+function payslipBlock(row: PayrollRow, companyName: string, companyAddress: string | null): string {
   const daily = row.payType === "DAILY";
   const [y, m] = row.month.split("-").map(Number) as [number, number];
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -110,7 +111,94 @@ export function payslipHtml(row: PayrollRow, companyName: string, companyAddress
       <table class="sign"><tr><td><div class="line">Employee signature</div></td><td><div class="line">Authorised signatory</div></td></tr></table>
       <div class="foot">This is a computer-generated payslip. ${daily ? "Wages = wage per day × days paid." : "Loss of pay = monthly salary × unpaid days ÷ days in the month."}</div>
     </div>`;
-  return page(`Payslip ${row.name} ${row.month}`, html);
+  return html;
+}
+
+export function payslipHtml(row: PayrollRow, companyName: string, companyAddress: string | null = null): string {
+  return page(`Payslip ${row.name} ${row.month}`, payslipBlock(row, companyName, companyAddress));
+}
+
+
+const brandBlock = (name: string, address: string | null) => `
+  <div class="brand"><table><tr>
+    <td style="width:140px"><img class="logo" src="${LOGO_DATA_URI}" alt="" /></td>
+    <td><div class="coname">${esc(name)}</div>${address ? `<div class="coaddr">${esc(address)}</div>` : ""}</td>
+  </tr></table></div>`;
+
+const inrPlain = (p: number) => esc(formatInr(p).replace("₹", ""));
+
+function expenseBlock(doc: ExpenseStatement): string {
+  const e = doc.employee;
+  const rows = doc.items
+    .map(
+      (it, i) => `<tr><td class="n" style="width:6%">${i + 1}</td><td style="width:14%">${esc(formatDate(it.date))}</td><td style="width:14%">${esc(CATEGORY_META[it.category].label)}</td><td>${esc(it.note)}</td><td style="width:16%">${it.paidOn ? `<span class="paidtxt">Paid ${esc(formatDate(it.paidOn))}</span>` : `<span class="pendingtxt">Not paid yet</span>`}</td><td class="n" style="width:16%">${inrPlain(it.amountPaise)}</td></tr>`,
+    )
+    .join("");
+  const empty = doc.items.length === 0 ? `<tr><td colspan="6" style="text-align:center;padding:18px">No approved expense claims for this month.</td></tr>` : "";
+  const t = doc.totals;
+  return `
+    <div class="ps">
+      ${brandBlock(doc.companyName, doc.companyAddress)}
+      <table><tr><td class="titleband">Expense statement for the month of ${esc(monthLabel(doc.month))}</td></tr></table>
+      <table>
+        <tr><td class="k">Employee name</td><td class="v">${esc(e.name)}</td><td class="k">Employee ID</td><td class="v">${esc(e.employeeCode)}</td></tr>
+        <tr><td class="k">Designation</td><td class="v">${esc(e.designation)}</td><td class="k">Department / site</td><td class="v">${esc(e.team ?? "—")}</td></tr>
+      </table>
+      <table class="money">
+        <tr><th class="n">#</th><th>Date</th><th>Category</th><th>Description</th><th>Status</th><th class="n">Amount (₹)</th></tr>
+        ${rows}${empty}
+        <tr class="totals"><td colspan="5">Total approved expenses</td><td class="n">${inrPlain(t.totalPaise)}</td></tr>
+        <tr><td colspan="5">Already paid to the employee</td><td class="n">${inrPlain(t.paidPaise)}</td></tr>
+        <tr class="netrow"><td colspan="5">Still to be paid</td><td class="n">₹ ${inrPlain(t.unpaidPaise)}</td></tr>
+        <tr class="words"><td colspan="6"><b>Total in words:</b> ${esc(amountInWords(t.totalPaise))}</td></tr>
+      </table>
+      <table class="sign"><tr><td><div class="line">Employee signature</div></td><td><div class="line">Authorised signatory</div></td></tr></table>
+      <div class="foot">Only approved claims are listed${t.notIncludedCount > 0 ? `; ${t.notIncludedCount} waiting or rejected claim${t.notIncludedCount === 1 ? " is" : "s are"} not included` : ""}. This is a computer-generated statement.</div>
+    </div>`;
+}
+
+export function expenseSlipHtml(doc: ExpenseStatement): string {
+  return page(`Expense statement ${doc.employee.name} ${doc.month}`, expenseBlock(doc));
+}
+
+// The salary slip and the expense statement in one document, one page each, then a page that adds them up.
+export function combinedHtml(row: PayrollRow, doc: ExpenseStatement): string {
+  const t = doc.totals;
+  const salaryPaid = row.payslipStatus === "PAID" ? row.netPaise : 0;
+  const salaryYet = row.netPaise - salaryPaid;
+  const netForMonth = row.netPaise + t.totalPaise; // the net salary plus every approved expense
+  const yetToPay = salaryYet + t.unpaidPaise; // what is still owed to the person
+  const line = (label: string, p: number, cls = "") => `<tr class="${cls}"><td>${esc(label)}</td><td class="n">${inrPlain(p)}</td></tr>`;
+  const section = (label: string) => `<tr><th colspan="2">${esc(label)}</th></tr>`;
+  const summary = `
+    <div class="ps">
+      ${brandBlock(doc.companyName, doc.companyAddress)}
+      <table><tr><td class="titleband">Summary for the month of ${esc(monthLabel(row.month))}</td></tr></table>
+      <table>
+        <tr><td class="k">Employee name</td><td class="v">${esc(row.name)}</td><td class="k">Employee ID</td><td class="v">${esc(row.employeeCode)}</td></tr>
+        <tr><td class="k">Designation</td><td class="v">${esc(row.designation)}</td><td class="k">Department / site</td><td class="v">${esc(row.team ?? "—")}</td></tr>
+      </table>
+      <table class="money">
+        ${section("Salary")}
+        ${line("Total salary (earned for the month)", row.grossPaise)}
+        ${line("Advance given (deducted from salary)", row.advanceDeductedPaise)}
+        ${line("Net salary", row.netPaise, "totals")}
+        ${line("Salary paid", salaryPaid)}
+        ${line("Salary yet to be paid", salaryYet)}
+        ${section("Expenses")}
+        ${line(`Total expenses (${doc.items.length} approved claim${doc.items.length === 1 ? "" : "s"})`, t.totalPaise, "totals")}
+        ${line("Expenses paid", t.paidPaise)}
+        ${line("Expenses yet to be paid", t.unpaidPaise)}
+        ${section("Net")}
+        ${line("Net for the month (net salary + total expenses)", netForMonth, "totals")}
+        <tr class="netrow"><td>Total yet to be paid (salary + expenses)</td><td class="n">₹ ${inrPlain(yetToPay)}</td></tr>
+        <tr class="words"><td colspan="2"><b>Yet to be paid, in words:</b> ${esc(amountInWords(yetToPay))}</td></tr>
+      </table>
+      <table class="sign"><tr><td><div class="line">Employee signature</div></td><td><div class="line">Authorised signatory</div></td></tr></table>
+      <div class="foot">Pages: 1 salary slip, 2 expense statement, 3 summary. Computer-generated.</div>
+    </div>`;
+  const gap = '<div style="page-break-after: always; height: 1px"></div>';
+  return page(`Salary and expenses ${row.name} ${row.month}`, payslipBlock(row, doc.companyName, doc.companyAddress) + gap + expenseBlock(doc) + gap + summary);
 }
 
 export function reportHtml(report: PayrollReport): string {
@@ -141,9 +229,32 @@ export function reportHtml(report: PayrollReport): string {
 }
 
 // On a phone: save the PDF and open the share sheet (WhatsApp, Drive, print...). On the web preview: the browser's print dialog.
+// expo-print on the web prints the whole screen and ignores the HTML, so the slip is put in its own hidden frame and that frame is printed.
+function printHtmlOnWeb(html: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+    frame.onload = () => {
+      try {
+        const w = frame.contentWindow;
+        if (!w) throw new Error("Could not open the print view.");
+        w.focus();
+        w.print();
+        resolve();
+      } catch (e) {
+        reject(e instanceof Error ? e : new Error("Could not open the print view."));
+      }
+      setTimeout(() => frame.remove(), 60_000);
+    };
+    frame.srcdoc = html;
+    document.body.appendChild(frame);
+  });
+}
+
 export async function sharePdf(html: string, dialogTitle: string): Promise<void> {
   if (Platform.OS === "web") {
-    await Print.printAsync({ html });
+    await printHtmlOnWeb(html);
     return;
   }
   const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 }); // A4 at 72 dpi; long reports run on to more pages

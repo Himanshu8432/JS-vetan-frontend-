@@ -1,6 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { Approvals, ApprovalSummary, Expense, ExpenseCategory, ExpenseOverview, MyExpenses, ReceiptImage } from "./types";
+import type { Approvals, ApprovalSummary, Expense, ExpenseCategory, ExpenseOverview, ExpenseStatement, MyExpenses, ReceiptImage } from "./types";
+
+// The expense slip for one month. Not cached: it is fetched when the person asks to download.
+export const fetchMyExpenseStatement = (month: string) => api<ExpenseStatement>(`/me/expense-statement/${month}`);
+export const fetchExpenseStatement = (month: string, userId: string) => api<ExpenseStatement>(`/expenses/statement/${month}/${userId}`);
 
 // A decision or a new claim changes the admin overview, the staff list and the dashboard figures.
 function useRefreshExpenses() {

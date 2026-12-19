@@ -1,14 +1,16 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { fetchExpenseStatement } from "../../../api/expenses";
 import { usePayMonth, usePayrollRow, useUndoPayment } from "../../../api/payroll";
 import { Avatar } from "../../../components/Avatar";
 import { Button } from "../../../components/Button";
 import { ScreenHeader } from "../../../components/ScreenHeader";
+import { SlipChoiceModal, type SlipKind } from "../../../components/SlipChoiceModal";
 import { StatusPill } from "../../../components/StatusPill";
 import { TextField } from "../../../components/TextField";
 import { paidDays } from "../../../features/payroll/payText";
-import { payslipHtml, sharePdf } from "../../../features/payroll/pdf";
+import { combinedHtml, expenseSlipHtml, payslipHtml, sharePdf } from "../../../features/payroll/pdf";
 import { confirmAction } from "../../../lib/confirm";
 import { formatDate, monthLabel } from "../../../lib/date";
 import { formatInr, paiseToRupeesInput, rupeesInputToPaise } from "../../../lib/format";
@@ -24,6 +26,7 @@ export default function PayScreen() {
   const [deductError, setDeductError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyPdf, setBusyPdf] = useState(false);
+  const [choosing, setChoosing] = useState(false);
 
   const title = month ? monthLabel(month) : "Salary";
 
@@ -78,11 +81,19 @@ export default function PayScreen() {
     });
   }
 
-  async function download() {
+  async function download(kind: SlipKind) {
+    setChoosing(false);
     setActionError(null);
     setBusyPdf(true);
     try {
-      await sharePdf(payslipHtml(row, companyName, companyAddress), `Payslip ${row.name} ${title}`);
+      if (kind === "SALARY") {
+        await sharePdf(payslipHtml(row, companyName, companyAddress), `Payslip ${row.name} ${title}`);
+      } else {
+        const doc = await fetchExpenseStatement(month, userId);
+        await (kind === "EXPENSE"
+          ? sharePdf(expenseSlipHtml(doc), `Expense slip ${row.name} ${title}`)
+          : sharePdf(combinedHtml(row, doc), `Salary and expenses ${row.name} ${title}`));
+      }
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Could not create the PDF.");
     } finally {
@@ -189,7 +200,7 @@ export default function PayScreen() {
           <Button label="Mark as paid" onPress={submit} loading={pay.isPending} disabled={!!blocked} style={{ marginTop: 18 }} />
         ) : (
           <>
-            <Button label="Download payslip" onPress={download} loading={busyPdf} style={{ marginTop: 18 }} />
+            <Button label="Download payslip" onPress={() => setChoosing(true)} loading={busyPdf} style={{ marginTop: 18 }} />
             <Button
               label="Undo payment"
               variant="danger-soft"
@@ -212,6 +223,7 @@ export default function PayScreen() {
           </>
         )}
       </ScrollView>
+      <SlipChoiceModal visible={choosing} monthText={title} onClose={() => setChoosing(false)} onChoose={download} />
     </View>
   );
 }
