@@ -247,6 +247,10 @@ export interface PayrollRow {
   designation: string;
   team: string | null;
   employeeCode: string;
+  joinedOn: string; // YYYY-MM-DD
+  bankName: string | null;
+  bankAccountMasked: string | null;
+  panMasked: string | null;
   status: "ACTIVE" | "INACTIVE";
   month: string; // "2026-12"
   daysInMonth: number;
@@ -272,6 +276,7 @@ export interface PayrollReport {
   daysInMonth: number;
   ended: boolean;
   companyName: string;
+  companyAddress: string | null;
   totals: {
     grossPaise: number;
     advanceDeductedPaise: number;
@@ -287,6 +292,7 @@ export interface PayrollDetail {
   row: PayrollRow;
   ended: boolean;
   companyName: string;
+  companyAddress: string | null;
 }
 
 export interface MySalary {
@@ -299,6 +305,7 @@ export interface MySalary {
 export interface PayslipDoc {
   row: PayrollRow;
   companyName: string;
+  companyAddress: string | null;
 }
 
 // ---------- Expenses (all money in paise) ----------

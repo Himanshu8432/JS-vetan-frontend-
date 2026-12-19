@@ -28,7 +28,7 @@ export default function MySalary() {
     setBusyMonth(month);
     try {
       const doc = await fetchMyPayslip(month);
-      await sharePdf(payslipHtml(doc.row, doc.companyName), `Payslip ${monthLabel(month)}`);
+      await sharePdf(payslipHtml(doc.row, doc.companyName, doc.companyAddress), `Payslip ${monthLabel(month)}`);
     } catch (e) {
       setPdfError(e instanceof Error ? e.message : "Could not create the payslip.");
     } finally {

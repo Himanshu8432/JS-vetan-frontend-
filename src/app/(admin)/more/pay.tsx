@@ -47,7 +47,7 @@ export default function PayScreen() {
     );
   }
 
-  const { row, ended, companyName } = data;
+  const { row, ended, companyName, companyAddress } = data;
   const paid = row.payslipStatus === "PAID";
   // For an unpaid month the server's figure is the most that may be deducted: what they owe, or the whole salary if less.
   const maxDeduct = row.advanceDeductedPaise;
@@ -82,7 +82,7 @@ export default function PayScreen() {
     setActionError(null);
     setBusyPdf(true);
     try {
-      await sharePdf(payslipHtml(row, companyName), `Payslip ${row.name} ${title}`);
+      await sharePdf(payslipHtml(row, companyName, companyAddress), `Payslip ${row.name} ${title}`);
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Could not create the PDF.");
     } finally {
