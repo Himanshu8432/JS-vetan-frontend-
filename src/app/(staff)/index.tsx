@@ -4,22 +4,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useMyMonth, useMyToday } from "../../api/attendance";
 import { useHolidays } from "../../api/holidays";
 import { useMyTasks } from "../../api/tasks";
-import { Avatar } from "../../components/Avatar";
+import { HomeHeader } from "../../components/HomeHeader";
 import { Ionicons } from "@expo/vector-icons";
 import { StatBox } from "../../components/StatBox";
 import { ApprovalsCard } from "../../features/expenses/ApprovalsCard";
-import { NotificationBell } from "../../features/notifications/NotificationBell";
 import { StatusCard } from "../../features/attendance/StatusCard";
 import { LocationCard } from "../../features/location/LocationCard";
 import { STATUS_META } from "../../lib/attendanceStyle";
 import { formatDate, formatDayLong } from "../../lib/date";
 import { useAuth } from "../../store/auth";
 import { colors, font, radius } from "../../theme/theme";
-
-function greeting(): string {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
 
 export default function StaffHome() {
   const user = useAuth((s) => s.user);
@@ -33,13 +27,14 @@ export default function StaffHome() {
   const openTasks = tasks.data?.counts.open ?? 0;
   const overdueTasks = tasks.data?.counts.overdue ?? 0;
 
-  const first = user.name.trim().split(/\s+/)[0];
   const counts = month.data?.counts;
   const refreshing = (today.isFetching || month.isFetching) && !today.isLoading;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HomeHeader name={user.name} date={today.data ? formatDayLong(today.data.date) : ""} tag={user.designation ?? "Staff"} profileHref="/profile" />
       <ScrollView
+        style={{ backgroundColor: colors.bg }}
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
@@ -51,19 +46,6 @@ export default function StaffHome() {
           />
         }
       >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.date}>{today.data ? formatDayLong(today.data.date) : " "}</Text>
-            <Text style={styles.hello}>
-              {greeting()}, {first}
-            </Text>
-          </View>
-          <View style={styles.headerRight}>
-            <NotificationBell />
-            <Avatar name={user.name} size={36} />
-          </View>
-        </View>
-
         <StatusCard />
 
         <ApprovalsCard />
@@ -113,11 +95,7 @@ export default function StaffHome() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 10 },
-  date: { fontSize: font.size.xs, color: colors.muted },
-  hello: { fontSize: font.size.xl, fontWeight: font.weight.bold, color: colors.text },
+  safe: { flex: 1, backgroundColor: colors.primary },
   info: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: 12, minHeight: 48, marginTop: 10 },
   infoText: { flex: 1, fontSize: font.size.sm, color: colors.text },
   section: { fontSize: font.size.xs, fontWeight: font.weight.semibold, color: colors.muted, letterSpacing: 0.6, marginBottom: 8, marginTop: 6 },

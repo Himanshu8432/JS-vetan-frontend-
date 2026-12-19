@@ -15,6 +15,7 @@ import { STATUS_META } from "../../../../lib/attendanceStyle";
 import { formatDate, formatDayLong, weekdayShort } from "../../../../lib/date";
 import { formatInr, formatMobile } from "../../../../lib/format";
 import { colors, font, radius } from "../../../../theme/theme";
+import { goBack } from "../../../../lib/nav";
 
 export default function StaffProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -249,7 +250,7 @@ export default function StaffProfile() {
               onConfirm: () =>
                 run(async () => {
                   await remove.mutateAsync();
-                  router.back();
+                  goBack("/staff");
                 }),
             })
           }

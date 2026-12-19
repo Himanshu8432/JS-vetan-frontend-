@@ -4,19 +4,13 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDashboard } from "../../api/dashboard";
 import type { WaitingItem } from "../../api/types";
-import { Avatar } from "../../components/Avatar";
+import { HomeHeader } from "../../components/HomeHeader";
 import { ago } from "../../features/location/format";
-import { NotificationBell } from "../../features/notifications/NotificationBell";
 import { STATUS_META } from "../../lib/attendanceStyle";
 import { formatDayLong, monthLabel } from "../../lib/date";
 import { formatInr } from "../../lib/format";
 import { useAuth } from "../../store/auth";
 import { colors, font, radius } from "../../theme/theme";
-
-function greeting(): string {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
 
 const WAITING_META: Record<WaitingItem["kind"], { icon: "mail-unread-outline" | "wallet-outline" | "receipt-outline"; to: Href }> = {
   LEAVE: { icon: "mail-unread-outline", to: "/attendance/leave" },
@@ -31,7 +25,6 @@ export default function AdminHome() {
   if (!user) return null;
 
   const c = d?.attendance;
-  const first = user.name.replace(/\(.*?\)/g, "").trim().split(/\s+/)[0];
   const segments = c
     ? [
         { key: "p", n: c.present, color: STATUS_META.PRESENT.fg },
@@ -43,23 +36,12 @@ export default function AdminHome() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HomeHeader name={user.name} date={d ? formatDayLong(d.today) : ""} tag="Admin" profileHref="/more" />
       <ScrollView
+        style={{ backgroundColor: colors.bg }}
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         refreshControl={<RefreshControl refreshing={isFetching && !isLoading} onRefresh={() => void refetch()} />}
       >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.date}>{d ? formatDayLong(d.today) : " "}</Text>
-            <Text style={styles.hello}>
-              {greeting()}, {first}
-            </Text>
-          </View>
-          <View style={styles.headerRight}>
-            <NotificationBell />
-            <Avatar name={user.name} size={36} />
-          </View>
-        </View>
-
         {isLoading ? <ActivityIndicator color={colors.primary} style={{ marginBottom: 16 }} /> : null}
         {error && !d ? (
           <Text style={styles.error} accessibilityRole="alert">
@@ -224,11 +206,7 @@ function Legend({ color, text }: { color: string; text: string }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 10 },
-  date: { fontSize: font.size.xs, color: colors.muted },
-  hello: { fontSize: font.size.xl, fontWeight: font.weight.bold, color: colors.text },
+  safe: { flex: 1, backgroundColor: colors.primary },
   error: { color: colors.danger, fontSize: font.size.sm, marginBottom: 12 },
   statRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 14 },

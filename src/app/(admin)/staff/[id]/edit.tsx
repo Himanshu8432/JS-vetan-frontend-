@@ -1,9 +1,10 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { useStaffMember, useUpdateStaff } from "../../../../api/staff";
 import { ScreenHeader } from "../../../../components/ScreenHeader";
 import { StaffForm } from "../../../../features/staff/StaffForm";
 import { colors } from "../../../../theme/theme";
+import { goBack } from "../../../../lib/nav";
 
 export default function EditStaff() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,7 +22,7 @@ export default function EditStaff() {
           submitLabel="Save changes"
           onSubmit={async (values) => {
             await update.mutateAsync(values);
-            router.back();
+            goBack("/staff");
           }}
         />
       ) : (

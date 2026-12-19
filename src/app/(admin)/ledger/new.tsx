@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAddLedgerEntry, usePersonLedger } from "../../../api/ledger";
@@ -12,6 +12,7 @@ import { TextField } from "../../../components/TextField";
 import { isoToLocalDate, isValidIso, todayIso } from "../../../lib/date";
 import { formatInr, rupeesInputToPaise } from "../../../lib/format";
 import { colors, font, radius } from "../../../theme/theme";
+import { goBack } from "../../../lib/nav";
 
 type EntryType = "ADVANCE_GIVEN" | "ADVANCE_REPAID";
 const MAX_PAISE = 100_000_000; // keep in step with the server limit (₹10,00,000)
@@ -48,7 +49,7 @@ export default function NewLedgerEntry() {
 
     add.mutate(
       { userId, type, amountPaise: paise, date, note: note.trim() || null },
-      { onSuccess: () => router.back(), onError: (err) => setFormError(err.message) },
+      { onSuccess: () => goBack("/ledger"), onError: (err) => setFormError(err.message) },
     );
   }
 

@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useCreateExpense } from "../api/expenses";
@@ -14,6 +13,7 @@ import { ReceiptField } from "../features/expenses/ReceiptField";
 import { addDays, isoToLocalDate, isValidIso, todayIso } from "../lib/date";
 import { rupeesInputToPaise } from "../lib/format";
 import { colors, font, radius } from "../theme/theme";
+import { goBack } from "../lib/nav";
 
 const MAX_PAISE = 100_000_000; // keep in step with the server limit (₹10,00,000)
 
@@ -46,7 +46,7 @@ export default function NewExpense() {
 
     create.mutate(
       { category, amountPaise: paise, date, note: note.trim(), receipt: receipt.base64 },
-      { onSuccess: () => router.back(), onError: (err) => setFormError(err.message) },
+      { onSuccess: () => goBack("/expenses"), onError: (err) => setFormError(err.message) },
     );
   }
 

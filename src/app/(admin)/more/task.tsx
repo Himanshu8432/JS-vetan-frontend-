@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useStaffList } from "../../../api/staff";
@@ -14,6 +14,7 @@ import { TASK_STATUS_OPTIONS } from "../../../features/tasks/meta";
 import { confirmAction } from "../../../lib/confirm";
 import { isoToLocalDate, isValidIso, todayIso } from "../../../lib/date";
 import { colors, font, radius } from "../../../theme/theme";
+import { goBack } from "../../../lib/nav";
 
 // One screen for both "new task" (no id) and "edit task" (?id=...).
 export default function TaskForm() {
@@ -62,7 +63,7 @@ export default function TaskForm() {
     if (e.title || e.assignee || e.due || !assigneeId) return;
 
     const input = { title: title.trim(), description: description.trim() || null, assigneeId, dueDate: due || null };
-    const opts = { onSuccess: () => router.back(), onError: (err: Error) => setFormError(err.message) };
+    const opts = { onSuccess: () => goBack("/more/tasks"), onError: (err: Error) => setFormError(err.message) };
     if (editing) update.mutate({ ...input, status }, opts);
     else create.mutate(input, opts);
   }
@@ -74,7 +75,7 @@ export default function TaskForm() {
       message: "It is removed for the staff member too. This cannot be undone.",
       confirmLabel: "Delete",
       destructive: true,
-      onConfirm: () => remove.mutate(id, { onSuccess: () => router.back(), onError: (err) => setFormError(err.message) }),
+      onConfirm: () => remove.mutate(id, { onSuccess: () => goBack("/more/tasks"), onError: (err) => setFormError(err.message) }),
     });
   }
 

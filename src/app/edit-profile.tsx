@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
 import { api, type ApiUser } from "../api/client";
@@ -7,6 +6,7 @@ import { ScreenHeader } from "../components/ScreenHeader";
 import { TextField } from "../components/TextField";
 import { useAuth } from "../store/auth";
 import { colors } from "../theme/theme";
+import { goBack } from "../lib/nav";
 
 // The admin's own details. The mobile number is the sign-in ID, so changing it asks for the current password.
 export default function EditProfile() {
@@ -40,7 +40,7 @@ export default function EditProfile() {
       });
       useAuth.setState({ user: updated });
       Alert.alert("Saved", mobileChanged ? "Use your new mobile number the next time you sign in." : "Your details were updated.");
-      router.back();
+      goBack("/more");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save your details.");
       setSaving(false);
