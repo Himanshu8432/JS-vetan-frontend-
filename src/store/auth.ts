@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { clearScheduledReminders } from "../features/reminders/reminders";
 import { ApiError, api, login, logoutRequest, setSessionExpiredHandler, tokenStore, type ApiUser } from "../api/client";
 
 interface AuthState {
@@ -33,6 +34,7 @@ export const useAuth = create<AuthState>((set) => ({
 
   async signOut() {
     await logoutRequest();
+    await clearScheduledReminders();
     set({ user: null });
   },
 }));

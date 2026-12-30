@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AccountCard } from "../../components/AccountCard";
+import { RemindersCard } from "../../features/reminders/RemindersCard";
 import { LocationCard } from "../../features/location/LocationCard";
 import { colors, font } from "../../theme/theme";
 
@@ -10,6 +11,7 @@ export default function Profile() {
       <ScrollView contentContainerStyle={{ padding: 16 }}>
         <Text style={styles.title}>Profile</Text>
         <LocationCard />
+        <RemindersCard />
         <AccountCard />
       </ScrollView>
     </SafeAreaView>

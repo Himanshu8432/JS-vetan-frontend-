@@ -1,7 +1,10 @@
 import { Tabs } from "expo-router";
 import { tabIcon, useTabScreenOptions } from "../../components/tabOptions";
 import { useUnreadCount } from "../../api/notifications";
+import { initReminders } from "../../features/reminders/reminders";
 import { useWorkLocation } from "../../features/location/useWorkLocation";
+
+initReminders();
 
 export default function StaffTabs() {
   useWorkLocation();

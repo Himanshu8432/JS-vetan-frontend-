@@ -104,3 +104,18 @@ export function useCancelExpense() {
     onSuccess: done,
   });
 }
+
+// ---------- Admin settings ----------
+
+// The most claims one person may submit in a day.
+export function useExpenseSettings() {
+  return useQuery({ queryKey: ["expenses", "settings"], queryFn: () => api<{ dailyLimit: number }>("/expenses/settings") });
+}
+
+export function useUpdateExpenseSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dailyLimit: number) => api<{ dailyLimit: number }>("/expenses/settings", { method: "PATCH", body: JSON.stringify({ dailyLimit }) }),
+    onSuccess: (data) => qc.setQueryData(["expenses", "settings"], data),
+  });
+}

@@ -5,6 +5,7 @@ import { useDecideExpense, useExpenseOverview, useUnpayExpense } from "../../../
 import type { AdminExpense, ReviewedExpense } from "../../../api/types";
 import { Button } from "../../../components/Button";
 import { ScreenHeader } from "../../../components/ScreenHeader";
+import { DailyLimitModal } from "../../../features/expenses/DailyLimitModal";
 import { ApprovalSteps } from "../../../features/expenses/ApprovalSteps";
 import { CATEGORY_META } from "../../../features/expenses/categories";
 import { ClaimCard, DecisionButtons } from "../../../features/expenses/ClaimCard";
@@ -24,6 +25,7 @@ export default function Expenses() {
   const period = range ? rangeLabel(range) : monthLabel(month);
   const decide = useDecideExpense();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [limitOpen, setLimitOpen] = useState(false);
   const unpay = useUnpayExpense();
   const pay = usePaySelection(data?.toPay ?? [], setActionError);
 
@@ -63,7 +65,15 @@ export default function Expenses() {
 
   return (
     <View style={styles.page}>
-      <ScreenHeader title="Expenses" />
+      <ScreenHeader
+        title="Expenses"
+        right={
+          <Pressable onPress={() => setLimitOpen(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Daily claim limit">
+            <Ionicons name="settings-outline" size={22} color={colors.text} />
+          </Pressable>
+        }
+      />
+      <DailyLimitModal visible={limitOpen} onClose={() => setLimitOpen(false)} />
       {range ? (
         <View style={styles.monthBar}>
           <Text style={[styles.monthText, { flex: 1, textAlign: "center" }]} accessibilityLiveRegion="polite">
