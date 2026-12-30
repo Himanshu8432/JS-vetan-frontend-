@@ -98,25 +98,39 @@ export default function MyExpenses() {
                     <ApprovalSteps claim={e} checker={e.checkedByName} viewer="claimant" />
                     {e.status === "REJECTED" && e.reviewNote ? <Text style={styles.rejectNote}>Reason: {e.reviewNote}</Text> : null}
                     {e.status === "PENDING" ? (
-                      <Pressable
-                        onPress={() =>
-                          confirmAction({
-                            title: "Withdraw this claim?",
-                            message: "It will be removed and no one will be asked to approve it.",
-                            confirmLabel: "Withdraw",
-                            destructive: true,
-                            onConfirm: () => {
-                              setActionError(null);
-                              cancel.mutate(e.id, { onError: (err) => setActionError(err.message) });
-                            },
-                          })
-                        }
-                        accessibilityRole="button"
-                        accessibilityLabel="Withdraw this expense claim"
-                        style={{ marginTop: 8 }}
-                      >
-                        <Text style={styles.withdraw}>Withdraw</Text>
-                      </Pressable>
+                      <View style={styles.actions}>
+                        {e.editable ? (
+                          <Pressable
+                            onPress={() => router.push({ pathname: "/expense", params: { id: e.id } })}
+                            accessibilityRole="button"
+                            accessibilityLabel="Edit this expense claim"
+                            style={({ pressed }) => [styles.action, styles.actionEdit, pressed && { opacity: 0.7 }]}
+                          >
+                            <Ionicons name="create-outline" size={18} color={colors.primary} />
+                            <Text style={[styles.actionText, { color: colors.primary }]}>Edit</Text>
+                          </Pressable>
+                        ) : null}
+                        <Pressable
+                          onPress={() =>
+                            confirmAction({
+                              title: "Withdraw this claim?",
+                              message: "It will be removed and no one will be asked to approve it.",
+                              confirmLabel: "Withdraw",
+                              destructive: true,
+                              onConfirm: () => {
+                                setActionError(null);
+                                cancel.mutate(e.id, { onError: (err) => setActionError(err.message) });
+                              },
+                            })
+                          }
+                          accessibilityRole="button"
+                          accessibilityLabel="Withdraw this expense claim"
+                          style={({ pressed }) => [styles.action, styles.actionWithdraw, pressed && { opacity: 0.7 }]}
+                        >
+                          <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                          <Text style={[styles.actionText, { color: colors.danger }]}>Withdraw</Text>
+                        </Pressable>
+                      </View>
                     ) : null}
                   </View>
                 );
@@ -148,7 +162,11 @@ const styles = StyleSheet.create({
   sub: { fontSize: font.size.xs, color: colors.muted, marginTop: 1 },
   note: { fontSize: font.size.sm, color: colors.text, marginTop: 8 },
   rejectNote: { fontSize: font.size.sm, color: colors.danger, marginTop: 4 },
-  withdraw: { color: colors.danger, fontSize: font.size.sm, fontWeight: font.weight.semibold },
+  actions: { flexDirection: "row", gap: 10, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  action: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, borderRadius: radius.md, borderWidth: 1 },
+  actionEdit: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
+  actionWithdraw: { backgroundColor: colors.dangerSoft, borderColor: colors.dangerSoft },
+  actionText: { fontSize: font.size.sm, fontWeight: font.weight.semibold },
   error: { backgroundColor: colors.dangerSoft, padding: 12, borderRadius: 8, marginTop: 6 },
   message: { alignItems: "center", padding: 32 },
   messageTitle: { fontSize: font.size.md, fontWeight: font.weight.semibold, color: colors.text },

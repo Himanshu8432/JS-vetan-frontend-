@@ -319,6 +319,7 @@ export interface Expense {
   stage: ExpenseStage;
   rejectedBy: "ADMIN" | "SUB_ADMIN" | null;
   paidOn: string | null; // null on an approved claim = not paid yet
+  editable: boolean; // the claimant can still change it: nobody has approved or decided it
   hasReceipt: boolean; // false only for claims made before receipts were required, or whose receipt was cleared after a year
   category: ExpenseCategory;
   amountPaise: number;

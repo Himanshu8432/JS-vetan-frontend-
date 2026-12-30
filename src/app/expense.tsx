@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useCreateExpense } from "../api/expenses";
-import type { ExpenseCategory } from "../api/types";
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { useCreateExpense, useMyExpenses, useUpdateExpense } from "../api/expenses";
+import type { Expense, ExpenseCategory } from "../api/types";
 import { Button } from "../components/Button";
 import { DateField } from "../components/DateField";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -11,20 +12,47 @@ import { CATEGORIES, CATEGORY_META } from "../features/expenses/categories";
 import type { Receipt } from "../features/expenses/receiptPicker";
 import { ReceiptField } from "../features/expenses/ReceiptField";
 import { addDays, isoToLocalDate, isValidIso, todayIso } from "../lib/date";
-import { rupeesInputToPaise } from "../lib/format";
+import { paiseToRupeesInput, rupeesInputToPaise } from "../lib/format";
 import { colors, font, radius } from "../theme/theme";
 import { goBack } from "../lib/nav";
 
 const MAX_PAISE = 100_000_000; // keep in step with the server limit (₹10,00,000)
 
+// /expense starts a new claim. /expense?id=... edits one that nobody has approved yet.
 export default function NewExpense() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const mine = useMyExpenses();
+  if (!id) return <ExpenseForm />;
+  const claim = mine.data?.items.find((e) => e.id === id);
+  if (!claim) {
+    return (
+      <View style={styles.page}>
+        <ScreenHeader title="Edit expense claim" />
+        {mine.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} /> : <Text style={styles.hint}>That claim was not found.</Text>}
+      </View>
+    );
+  }
+  if (!claim.editable) {
+    return (
+      <View style={styles.page}>
+        <ScreenHeader title="Edit expense claim" />
+        <Text style={styles.hint}>This claim can no longer be edited because it has been approved or decided.</Text>
+      </View>
+    );
+  }
+  return <ExpenseForm claim={claim} />;
+}
+
+function ExpenseForm({ claim }: { claim?: Expense }) {
   const today = todayIso();
   const create = useCreateExpense();
+  const update = useUpdateExpense();
+  const saving = create.isPending || update.isPending;
 
-  const [category, setCategory] = useState<ExpenseCategory | null>(null);
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(today);
-  const [note, setNote] = useState("");
+  const [category, setCategory] = useState<ExpenseCategory | null>(claim?.category ?? null);
+  const [amount, setAmount] = useState(claim ? paiseToRupeesInput(claim.amountPaise) : "");
+  const [date, setDate] = useState(claim?.date ?? today);
+  const [note, setNote] = useState(claim?.note ?? "");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [errors, setErrors] = useState<{ category?: string; amount?: string; date?: string; note?: string; receipt?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -40,19 +68,21 @@ export default function NewExpense() {
     else if (date > today) e.date = "The date cannot be in the future";
     else if (date < addDays(today, -60)) e.date = "Claims can be for the last 60 days";
     if (!note.trim()) e.note = "Say what the expense was for";
-    if (!receipt) e.receipt = "Attach a photo of the receipt";
+    if (!receipt && !(claim && claim.hasReceipt)) e.receipt = "Attach a photo of the receipt";
     setErrors(e);
-    if (e.category || e.amount || e.date || e.note || e.receipt || !category || paise === null || !receipt) return;
+    if (e.category || e.amount || e.date || e.note || e.receipt || !category || paise === null) return;
 
-    create.mutate(
-      { category, amountPaise: paise, date, note: note.trim(), receipt: receipt.base64 },
-      { onSuccess: () => goBack("/expenses"), onError: (err) => setFormError(err.message) },
-    );
+    const done = { onSuccess: () => goBack("/expenses"), onError: (err: Error) => setFormError(err.message) };
+    if (claim) {
+      update.mutate({ id: claim.id, category, amountPaise: paise, date, note: note.trim(), ...(receipt ? { receipt: receipt.base64 } : {}) }, done);
+    } else if (receipt) {
+      create.mutate({ category, amountPaise: paise, date, note: note.trim(), receipt: receipt.base64 }, done);
+    }
   }
 
   return (
     <View style={styles.page}>
-      <ScreenHeader title="New expense claim" />
+      <ScreenHeader title={claim ? "Edit expense claim" : "New expense claim"} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <Text style={styles.label}>Category</Text>
@@ -123,6 +153,7 @@ export default function NewExpense() {
               setErrors((x) => ({ ...x, receipt: undefined }));
             }}
             error={errors.receipt}
+            keepSaved={!!claim?.hasReceipt}
           />
 
           {formError ? (
@@ -130,8 +161,8 @@ export default function NewExpense() {
               <Text style={{ color: colors.danger, fontSize: font.size.sm }}>{formError}</Text>
             </View>
           ) : null}
-          <Button label="Submit claim" onPress={submit} loading={create.isPending} />
-          <Text style={styles.hint}>A claim cannot be sent without a clear photo of the bill or payment receipt. It is reviewed before it is approved.</Text>
+          <Button label={claim ? "Save changes" : "Submit claim"} onPress={submit} loading={saving} />
+          <Text style={styles.hint}>{claim ? "You can change this claim until it is approved." : "A claim cannot be sent without a clear photo of the bill or payment receipt. It is reviewed before it is approved."}</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

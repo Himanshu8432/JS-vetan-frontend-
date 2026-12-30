@@ -97,6 +97,18 @@ export function useCreateExpense() {
   });
 }
 
+export function useUpdateExpense() {
+  const done = useRefreshExpenses();
+  return useMutation({
+    // receipt is left out to keep the one already saved
+    mutationFn: (v: { id: string; category: ExpenseCategory; amountPaise: number; date: string; note: string; receipt?: string }) => {
+      const { id, ...body } = v;
+      return api<Expense>(`/me/expenses/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+    },
+    onSuccess: done,
+  });
+}
+
 export function useCancelExpense() {
   const done = useRefreshExpenses();
   return useMutation({

@@ -5,7 +5,8 @@ import { colors, font, radius } from "../../theme/theme";
 import { pickReceipt, type Receipt } from "./receiptPicker";
 
 // The required receipt photo on the claim form: take a photo or choose one, then see it before sending.
-export function ReceiptField({ value, onChange, error }: { value: Receipt | null; onChange: (r: Receipt | null) => void; error?: string }) {
+// keepSaved: when editing, the saved receipt stays unless a new photo is chosen here.
+export function ReceiptField({ value, onChange, error, keepSaved }: { value: Receipt | null; onChange: (r: Receipt | null) => void; error?: string; keepSaved?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -26,7 +27,8 @@ export function ReceiptField({ value, onChange, error }: { value: Receipt | null
   const message = problem ?? error;
   return (
     <View style={{ marginBottom: 16 }}>
-      <Text style={styles.label}>Payment receipt (required)</Text>
+      <Text style={styles.label}>{keepSaved ? "Payment receipt" : "Payment receipt (required)"}</Text>
+      {keepSaved && !value && !busy ? <Text style={styles.muted}>Your saved receipt is kept. Add a photo only if you want to replace it.</Text> : null}
       {busy ? (
         <View style={[styles.box, styles.center]} accessibilityLiveRegion="polite">
           <ActivityIndicator color={colors.primary} />
