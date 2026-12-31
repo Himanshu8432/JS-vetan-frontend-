@@ -13,7 +13,7 @@ import { ClaimCard, DecisionButtons } from "../../../features/expenses/ClaimCard
 import { FilterBar, rangeLabel, type DateRange, type PersonFilter } from "../../../features/expenses/Filters";
 import { PayBar, ToPayList, usePaySelection } from "../../../features/expenses/ToPay";
 import { confirmAction } from "../../../lib/confirm";
-import { formatDate, monthLabel, shiftMonth, todayIso } from "../../../lib/date";
+import { monthLabel, shiftMonth, todayIso } from "../../../lib/date";
 import { formatInr } from "../../../lib/format";
 import { colors, font, radius } from "../../../theme/theme";
 
@@ -178,21 +178,21 @@ export default function Expenses() {
             ) : (
               closed.map((e) => (
                 <ClaimCard key={e.id} claim={e} showStatus>
-                  {e.checkedByName ? <ApprovalSteps claim={e} checker={e.checkedByName} viewer="admin" /> : null}
+                  <ApprovalSteps
+                    claim={e}
+                    checker={e.checkedByName}
+                    viewer="admin"
+                    payment
+                    trailing={
+                      e.paidOn && !e.salaryMonth ? (
+                        <Pressable onPress={() => undoPayment(e)} hitSlop={8} disabled={unpay.isPending} accessibilityRole="button" accessibilityLabel={`Undo payment to ${e.name}`} style={styles.undoBtn}>
+                          <Text style={styles.undo}>Undo</Text>
+                        </Pressable>
+                      ) : null
+                    }
+                  />
                   {e.status === "REJECTED" && e.reviewNote ? <Text style={styles.rejectNote}>Reason: {e.reviewNote}</Text> : null}
-                  {e.paidOn ? (
-                    <>
-                      <View style={styles.paidRow}>
-                        <Text style={styles.paid}>✓ Paid on {formatDate(e.paidOn)}</Text>
-                        {e.salaryMonth ? null : (
-                          <Pressable onPress={() => undoPayment(e)} hitSlop={10} disabled={unpay.isPending} accessibilityRole="button" accessibilityLabel={`Undo payment to ${e.name}`}>
-                            <Text style={styles.undo}>Undo</Text>
-                          </Pressable>
-                        )}
-                      </View>
-                      {e.salaryMonth ? <SalaryTag month={e.salaryMonth} /> : null}
-                    </>
-                  ) : null}
+                  {e.paidOn && e.salaryMonth ? <SalaryTag month={e.salaryMonth} /> : null}
                 </ClaimCard>
               ))
             )}
@@ -223,10 +223,9 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: "#E3E8F0", overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },
   icon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  paidRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
-  paid: { fontSize: font.size.sm, color: colors.success, fontWeight: font.weight.semibold },
   undo: { fontSize: font.size.sm, color: colors.danger, fontWeight: font.weight.semibold },
-  rejectNote: { fontSize: font.size.sm, color: colors.danger, marginTop: 4 },
+  undoBtn: { minHeight: 32, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.danger, alignItems: "center", justifyContent: "center", marginTop: -6 },
+  rejectNote: { fontSize: font.size.sm, color: colors.danger, marginTop: 10 },
   empty: { fontSize: font.size.sm, color: colors.muted },
   error: { backgroundColor: colors.dangerSoft, padding: 12, borderRadius: 8, marginTop: 14 },
   message: { alignItems: "center", padding: 32 },

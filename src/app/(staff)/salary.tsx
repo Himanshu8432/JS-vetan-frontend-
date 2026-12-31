@@ -12,7 +12,7 @@ import { SlipChoiceModal, type SlipKind } from "../../components/SlipChoiceModal
 import { EntryRow } from "../../features/ledger/EntryRow";
 import { paidDays } from "../../features/payroll/payText";
 import { combinedHtml, expenseSlipHtml, payslipHtml, sharePdf } from "../../features/payroll/pdf";
-import { formatDate, monthLabel, shiftMonth, todayIso } from "../../lib/date";
+import { formatDateTime, monthLabel, shiftMonth, todayIso } from "../../lib/date";
 import { formatInr } from "../../lib/format";
 import { colors, font, radius } from "../../theme/theme";
 
@@ -41,8 +41,7 @@ export default function MySalary() {
         else await sharePdf(combinedHtml(doc.row, await fetchMyExpenseStatement(month)), `Salary and expenses ${monthLabel(month)}`);
       }
     } catch (e) {
-      const notFound = e instanceof Error && /no payslip/i.test(e.message);
-      setPdfError(notFound ? `There is no payslip for ${monthLabel(month)} yet. It appears once your salary for that month is paid.` : e instanceof Error ? e.message : "Could not create the payslip.");
+      setPdfError(e instanceof Error ? e.message : "Could not create the payslip.");
     } finally {
       setBusyMonth(null);
     }
@@ -87,26 +86,49 @@ export default function MySalary() {
         ) : (
           <>
             {est ? (
-              <View style={styles.hero} accessible accessibilityLabel={`Earned so far this month, net ${formatInr(est.netPaise)}`}>
-                <Text style={styles.heroLabel}>{monthLabel(est.month)} so far</Text>
-                <Text style={styles.heroValue}>{formatInr(est.netPaise)}</Text>
+              <View style={styles.hero} accessible accessibilityLabel={`Total to receive so far this month ${formatInr(est.totalPayablePaise)}: salary after advance ${formatInr(est.netPaise)} plus expenses ${formatInr(est.expensesPaise)}`}>
+                <View style={styles.heroTop}>
+                  <Text style={styles.heroLabel}>{est.payslipStatus === "PAID" ? "You received" : "You will receive"}</Text>
+                  <View style={styles.heroPill}>
+                    <Text style={styles.heroPillText}>{monthLabel(est.month)}</Text>
+                  </View>
+                </View>
+                <Text style={styles.heroValue}>{formatInr(est.totalPayablePaise)}</Text>
                 <Text style={styles.heroNote}>
                   {est.payslipStatus === "PAID"
                     ? "Paid. Your payslip is below."
                     : est.payType === "DAILY"
-                      ? `Estimated net after advance: ${paidDays(est)} worked so far.`
-                      : `Estimated net after advance. Based on ${est.daysPaid} paid day${est.daysPaid === 1 ? "" : "s"} marked so far.`}
+                      ? `Estimate so far: ${paidDays(est)} worked.`
+                      : `Estimate so far, from ${est.daysPaid} paid day${est.daysPaid === 1 ? "" : "s"} marked. It updates as attendance is marked.`}
                 </Text>
-                <View style={styles.heroRow}>
-                  <View style={styles.heroCell}>
-                    <Text style={styles.heroSmall}>{formatInr(est.grossPaise)}</Text>
-                    <Text style={styles.heroSmallLabel}>Gross so far</Text>
+                <View style={styles.sheet}>
+                  <View style={styles.line}>
+                    <Text style={styles.lineLabel}>Salary earned</Text>
+                    <Text style={styles.lineValue}>{formatInr(est.grossPaise)}</Text>
                   </View>
-                  <View style={styles.heroCell}>
-                    <Text style={styles.heroSmall}>{formatInr(est.advanceDeductedPaise)}</Text>
-                    <Text style={styles.heroSmallLabel}>Advance deducted</Text>
+                  <View style={styles.line}>
+                    <Text style={styles.lineLabel}>Advance deducted</Text>
+                    <Text style={styles.lineValue}>{est.advanceDeductedPaise > 0 ? "− " : ""}{formatInr(est.advanceDeductedPaise)}</Text>
+                  </View>
+                  <View style={styles.line}>
+                    <Text style={styles.lineLabel}>{est.expenseCount > 0 ? `Expenses added to salary (${est.expenseCount})` : "Expenses added to salary"}</Text>
+                    <Text style={styles.lineValue}>{est.expensesPaise > 0 ? "+ " : ""}{formatInr(est.expensesPaise)}</Text>
+                  </View>
+                  <View style={[styles.line, styles.lineTotal]}>
+                    <Text style={styles.totalLabel}>Total</Text>
+                    <Text style={styles.totalValue}>{formatInr(est.totalPayablePaise)}</Text>
                   </View>
                 </View>
+                <Pressable
+                  onPress={() => setChoosingMonth(est.month)}
+                  disabled={busyMonth !== null}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View or download the ${monthLabel(est.month)} report`}
+                  style={[styles.heroBtn, busyMonth !== null && { opacity: 0.6 }]}
+                >
+                  <Ionicons name="download-outline" size={18} color={colors.primary} />
+                  <Text style={styles.heroBtnText}>{est.payslipStatus === "PAID" ? "Download payslip" : "View or download report so far"}</Text>
+                </Pressable>
               </View>
             ) : null}
 
@@ -119,7 +141,7 @@ export default function MySalary() {
               <Button label="Request advance" onPress={() => router.push("/advance")} variant="outline" style={{ paddingHorizontal: 14 }} />
             </View>
 
-            <Text style={styles.section}>DOWNLOAD A PAYSLIP</Text>
+            <Text style={styles.section}>DOWNLOAD A REPORT FOR ANY MONTH</Text>
             <View style={[styles.card, { padding: 14 }]}>
               <MonthYearField label="Month and year" value={chosenMonth} onChange={(m) => { setPdfError(null); setPickedMonth(m); }} />
               <Button label="Download" onPress={() => setChoosingMonth(chosenMonth)} loading={busyMonth === chosenMonth} disabled={busyMonth !== null} style={{ marginTop: 12 }} />
@@ -140,7 +162,7 @@ export default function MySalary() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.slipTitle}>{monthLabel(p.month)}</Text>
                       <Text style={styles.slipSub}>
-                        Net {formatInr(p.netPaise + p.expensesAddedPaise)}{p.expensesAddedPaise > 0 ? ` (incl. ${formatInr(p.expensesAddedPaise)} expenses)` : ""} · Paid {formatDate(p.paidAt.slice(0, 10))}
+                        Net {formatInr(p.netPaise + p.expensesAddedPaise)}{p.expensesAddedPaise > 0 ? ` (incl. ${formatInr(p.expensesAddedPaise)} expenses)` : ""} · Paid {formatDateTime(p.paidAt)}
                       </Text>
                     </View>
                     <Pressable
@@ -184,10 +206,18 @@ const styles = StyleSheet.create({
   heroLabel: { color: "#C9DBF5", fontSize: font.size.sm },
   heroValue: { color: colors.white, fontSize: 32, fontWeight: font.weight.bold, marginTop: 2 },
   heroNote: { color: "#C9DBF5", fontSize: font.size.xs, marginTop: 4 },
-  heroRow: { flexDirection: "row", marginTop: 14, gap: 10 },
-  heroCell: { flex: 1, backgroundColor: "rgba(255,255,255,0.14)", borderRadius: radius.md, padding: 10 },
-  heroSmall: { color: colors.white, fontWeight: font.weight.bold, fontSize: font.size.md },
-  heroSmallLabel: { color: "#C9DBF5", fontSize: font.size.xs, marginTop: 2 },
+  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  heroPill: { backgroundColor: "rgba(255,255,255,0.18)", borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  heroPillText: { color: colors.white, fontSize: font.size.xs, fontWeight: font.weight.semibold },
+  heroBtn: { marginTop: 12, minHeight: 46, borderRadius: radius.md, backgroundColor: colors.white, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  heroBtnText: { color: colors.primary, fontWeight: font.weight.semibold, fontSize: font.size.sm },
+  sheet: { marginTop: 14, backgroundColor: "rgba(255,255,255,0.12)", borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 6 },
+  line: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 9 },
+  lineLabel: { flex: 1, color: "#C9DBF5", fontSize: font.size.sm },
+  lineValue: { color: colors.white, fontSize: font.size.sm, fontWeight: font.weight.semibold },
+  lineTotal: { borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.3)", marginTop: 2 },
+  totalLabel: { flex: 1, color: colors.white, fontSize: font.size.md, fontWeight: font.weight.bold },
+  totalValue: { color: colors.white, fontSize: font.size.md, fontWeight: font.weight.bold },
   advance: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 14 },
   advanceLabel: { fontSize: font.size.xs, color: colors.muted },
   advanceValue: { fontSize: font.size.xl, fontWeight: font.weight.bold, color: colors.text },

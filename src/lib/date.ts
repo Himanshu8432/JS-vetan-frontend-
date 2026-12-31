@@ -79,6 +79,12 @@ export function firstWeekdaySun0(month: string): number {
   return utc(`${month}-01`).getUTCDay();
 }
 
+// An ISO timestamp -> "14 Mar 2026, 9:14 AM" in the phone's local time.
+export function formatDateTime(isoTimestamp: string): string {
+  const d = new Date(isoTimestamp);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${formatTime(isoTimestamp)}`;
+}
+
 // An ISO timestamp -> "9:14 AM" in the phone's local time.
 export function formatTime(isoTimestamp: string): string {
   const d = new Date(isoTimestamp);

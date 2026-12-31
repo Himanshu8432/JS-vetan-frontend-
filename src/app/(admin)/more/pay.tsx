@@ -12,7 +12,7 @@ import { TextField } from "../../../components/TextField";
 import { paidDays } from "../../../features/payroll/payText";
 import { combinedHtml, expenseSlipHtml, payslipHtml, sharePdf } from "../../../features/payroll/pdf";
 import { confirmAction } from "../../../lib/confirm";
-import { formatDate, monthLabel } from "../../../lib/date";
+import { formatDateTime, monthLabel } from "../../../lib/date";
 import { formatInr, paiseToRupeesInput, rupeesInputToPaise } from "../../../lib/format";
 import { colors, font, radius } from "../../../theme/theme";
 
@@ -78,7 +78,7 @@ export default function PayScreen() {
       message:
         `Pay ${formatInr(row.grossPaise - parsed + (includeExpenses ? row.expensesPaise : 0))} to ${row.name} for ${title}.` +
         (parsed > 0 ? ` ${formatInr(parsed)} of their advance will be deducted.` : "") +
-        (includeExpenses && row.expensesPaise > 0 ? ` This includes ${formatInr(row.expensesPaise)} of approved expenses (${row.expenseCount} claim${row.expenseCount === 1 ? "" : "s"}), which will be marked as paid.` : "") +
+        (includeExpenses && row.expensesPaise > 0 ? ` This includes ${formatInr(row.expensesPaise)} of expenses added to salary (${row.expenseCount} claim${row.expenseCount === 1 ? "" : "s"}), which will be marked as paid.` : "") +
         (unmarked > 0 ? ` ${unmarked} day${unmarked === 1 ? " is" : "s are"} not marked and will not be paid.` : "") +
         " The app records the payment; you pay the money yourself.",
       confirmLabel: "Mark as paid",
@@ -127,7 +127,7 @@ export default function PayScreen() {
           <View style={{ marginTop: 8 }}>
             <StatusPill label={paid ? "Paid" : "Pending"} tone={paid ? "success" : "warning"} />
           </View>
-          {paid && row.paidAt ? <Text style={[styles.muted, { marginTop: 6 }]}>Paid on {formatDate(row.paidAt.slice(0, 10))}</Text> : null}
+          {paid && row.paidAt ? <Text style={[styles.muted, { marginTop: 6 }]}>Paid on {formatDateTime(row.paidAt)}</Text> : null}
         </View>
 
         {!paid && row.unmarkedCount > 0 ? (
@@ -172,7 +172,7 @@ export default function PayScreen() {
             <>
               <View style={[styles.row, styles.rowBorder]}>
                 <Text style={styles.key}>
-                  Approved expenses ({row.expenseCount})
+                  Expenses added to salary ({row.expenseCount})
                 </Text>
                 <Text style={styles.value}>{paid || includeExpenses ? `+ ${formatInr(row.expensesPaise)}` : "Not added"}</Text>
               </View>
@@ -189,12 +189,12 @@ export default function PayScreen() {
         {!paid && row.expensesPaise > 0 ? (
           <View style={styles.expenseBox}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.expenseTitle}>Add approved expenses to this salary</Text>
+              <Text style={styles.expenseTitle}>Pay the added expenses with this salary</Text>
               <Text style={[styles.hint, { marginTop: 2 }]}>
                 {row.expenseCount} approved claim{row.expenseCount === 1 ? "" : "s"} worth {formatInr(row.expensesPaise)} are still unpaid. They are paid with the salary and tagged &quot;Added to salary&quot;.
               </Text>
             </View>
-            <Switch value={includeExpenses} onValueChange={setIncludeExpenses} trackColor={{ true: colors.primary, false: colors.border }} accessibilityLabel="Add approved expenses to this salary" />
+            <Switch value={includeExpenses} onValueChange={setIncludeExpenses} trackColor={{ true: colors.primary, false: colors.border }} accessibilityLabel="Pay the added expenses with this salary" />
           </View>
         ) : null}
 

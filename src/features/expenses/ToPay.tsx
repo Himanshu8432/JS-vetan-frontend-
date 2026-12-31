@@ -7,6 +7,7 @@ import { SalaryTag } from "../../components/SalaryTag";
 import { confirmAction } from "../../lib/confirm";
 import { formatInr } from "../../lib/format";
 import { colors, font, radius } from "../../theme/theme";
+import { ApprovalSteps } from "./ApprovalSteps";
 import { ClaimCard } from "./ClaimCard";
 
 // Which approved claims are ticked, and paying them.
@@ -98,7 +99,7 @@ export function ToPayList({ claims, totalPaise, selection }: { claims: ReviewedE
           const on = selection.isTicked(e.id);
           return (
             <ClaimCard key={e.id} claim={e}>
-              {e.checkedByName ? <Text style={styles.checked}>Approved first by {e.checkedByName}</Text> : null}
+              <ApprovalSteps claim={e} checker={e.checkedByName} viewer="admin" />
               <View style={styles.footer}>
                 {e.salaryMonth ? (
                   <>
@@ -183,8 +184,7 @@ const styles = StyleSheet.create({
   section: { fontSize: font.size.xs, fontWeight: font.weight.semibold, color: colors.muted, letterSpacing: 0.6 },
   link: { fontSize: font.size.sm, color: colors.primary, fontWeight: font.weight.semibold },
   empty: { fontSize: font.size.sm, color: colors.muted },
-  checked: { fontSize: font.size.xs, color: colors.muted, marginTop: 6 },
-  footer: { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  footer: { marginTop: 4 },
   pendingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 6, minHeight: 36 },
   hint: { flex: 1, fontSize: font.size.xs, color: colors.muted, paddingRight: 12 },
   actions: { flexDirection: "row", gap: 10, marginTop: 6 },

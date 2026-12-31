@@ -24,7 +24,7 @@ export function ClaimCard({ claim: e, showStatus, children }: { claim: AdminExpe
         </View>
         <View style={{ alignItems: "flex-end", gap: 4 }}>
           <Text style={styles.amount}>{formatInr(e.amountPaise)}</Text>
-          {showStatus && e.status !== "PENDING" ? <StatusPill label={e.status === "APPROVED" ? "Approved" : "Rejected"} tone={e.status === "APPROVED" ? "success" : "danger"} /> : null}
+          {showStatus && e.status !== "PENDING" ? <StatusPill label={e.status === "REJECTED" ? "Rejected" : e.paidOn ? "Paid" : "Approved"} tone={e.status === "REJECTED" ? "danger" : "success"} /> : null}
         </View>
       </View>
       <Text style={styles.note}>{e.note}</Text>

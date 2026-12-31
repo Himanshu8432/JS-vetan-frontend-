@@ -92,7 +92,7 @@ export default function MyExpenses() {
                           {m.label} · {formatDate(e.date)}
                         </Text>
                       </View>
-                      <StatusPill label={LABEL[e.stage]} tone={TONE[e.stage]} />
+                      <StatusPill label={e.paidOn ? "Paid" : LABEL[e.stage]} tone={TONE[e.stage]} />
                     </View>
                     <Text style={styles.note}>{e.note}</Text>
                     {e.salaryMonth ? <SalaryTag month={e.salaryMonth} pending={!e.paidOn} /> : null}

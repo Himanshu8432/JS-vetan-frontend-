@@ -325,6 +325,8 @@ export interface Expense {
   stage: ExpenseStage;
   rejectedBy: "ADMIN" | "SUB_ADMIN" | null;
   paidOn: string | null; // null on an approved claim = not paid yet
+  paidAt: string | null; // the exact time it was paid
+  checkedAt: string | null; // the exact time the sub admin gave the first approval
   salaryMonth: string | null; // paid together with that month's salary ("Added to salary")
   editable: boolean; // the claimant can still change it: nobody has approved or decided it
   hasReceipt: boolean; // false only for claims made before receipts were required, or whose receipt was cleared after a year

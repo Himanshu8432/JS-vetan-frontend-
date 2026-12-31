@@ -3,7 +3,7 @@ import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 import type { ExpenseStatement, PayrollReport, PayrollRow } from "../../api/types";
 import { CATEGORY_META } from "../expenses/categories";
-import { formatDate, monthLabel } from "../../lib/date";
+import { formatDate, formatDateTime, monthLabel } from "../../lib/date";
 import { formatInr } from "../../lib/format";
 import { amountInWords } from "../../lib/words";
 import { LOGO_DATA_URI } from "./logoData";
@@ -38,6 +38,7 @@ const STYLE = `
   .ps .logo { height: 54px; display: block; }
   .ps .coname { font-size: 20px; font-weight: bold; color: #0B4A9E; letter-spacing: .5px; }
   .ps .coaddr { font-size: 11px; color: #3A4452; margin-top: 3px; }
+  .ps .prov { text-align: center; font-weight: bold; font-size: 11px; color: #8A5A00; background: #FFF4DB; padding: 6px; }
   .ps .titleband { text-align: center; font-weight: bold; font-size: 13px; letter-spacing: .5px; background: #E6EEF9; border-top: none; border-left: none; border-right: none; }
   .ps .k { background: #F5F7FA; color: #3A4452; width: 20%; }
   .ps .v { font-weight: bold; width: 30%; }
@@ -61,6 +62,7 @@ function page(title: string, body: string): string {
 
 function payslipBlock(row: PayrollRow, companyName: string, companyAddress: string | null): string {
   const daily = row.payType === "DAILY";
+  const provisional = row.payslipStatus !== "PAID";
   const [y, m] = row.month.split("-").map(Number) as [number, number];
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const period = `1 ${monthShort(row.month)} – ${lastDay} ${monthShort(row.month)}`;
@@ -72,7 +74,7 @@ function payslipBlock(row: PayrollRow, companyName: string, companyAddress: stri
   // Approved expense claims paid together with the salary.
   if (row.expensesPaise > 0) earnings.push([`Expense reimbursement (${row.expenseCount} claim${row.expenseCount === 1 ? "" : "s"})`, row.expensesPaise]);
   const deductions: [string, number][] = [];
-  if (!daily) deductions.push([`Loss of pay (${lopDays} day${lopDays === 1 ? "" : "s"})`, lop]);
+  if (!daily) deductions.push([provisional ? `Days not paid or not marked yet (${lopDays})` : `Loss of pay (${lopDays} day${lopDays === 1 ? "" : "s"})`, lop]);
   deductions.push(["Advance recovery", row.advanceDeductedPaise]);
   const totalEarn = earnings.reduce((t, [, v]) => t + v, 0);
   const totalDed = deductions.reduce((t, [, v]) => t + v, 0);
@@ -92,7 +94,8 @@ function payslipBlock(row: PayrollRow, companyName: string, companyAddress: stri
         <td style="width:140px"><img class="logo" src="${LOGO_DATA_URI}" alt="" /></td>
         <td><div class="coname">${esc(companyName)}</div>${companyAddress ? `<div class="coaddr">${esc(companyAddress)}</div>` : ""}</td>
       </tr></table></div>
-      <table><tr><td class="titleband">Payslip for the month of ${esc(monthLabel(row.month))}</td></tr></table>
+      <table><tr><td class="titleband">${provisional ? "Provisional payslip" : "Payslip"} for the month of ${esc(monthLabel(row.month))}</td></tr></table>
+      ${provisional ? `<div class="prov">ESTIMATE: worked out from the attendance marked so far. The salary has not been paid yet, so these figures can still change.</div>` : ""}
       <table>
         ${pair("Employee name", esc(row.name), "Employee ID", esc(row.employeeCode))}
         ${pair("Designation", esc(row.designation), "Department / site", esc(row.team ?? "—"))}
@@ -101,17 +104,17 @@ function payslipBlock(row: PayrollRow, companyName: string, companyAddress: stri
         ${pair("PAN", esc(row.panMasked ?? "—"), "Pay type", daily ? "Daily wage" : "Monthly salary")}
         ${pair("Days in month", String(row.daysInMonth), "Days paid", daily ? esc(String(row.daysPaid)) : esc(`${row.daysPaid}`))}
         ${pair("Present / Absent / Leave", `${row.presentCount} / ${row.absentCount} / ${row.leaveCount}`, "Loss of pay days", String(lopDays))}
-        ${pair("Payment status", status, "Paid on", row.paidAt ? esc(formatDate(row.paidAt.slice(0, 10))) : "—")}
+        ${pair("Payment status", status, "Paid on", row.paidAt ? esc(formatDateTime(row.paidAt)) : "—")}
       </table>
       <table class="money">
         <tr><th style="width:32%">Earnings</th><th class="n" style="width:18%">Amount (₹)</th><th style="width:32%">Deductions</th><th class="n" style="width:18%">Amount (₹)</th></tr>
         ${Array.from({ length: Math.max(rows, 3) }, (_, i) => body(i)).join("")}
         <tr class="totals"><td>Total earnings</td><td class="n">${inr(totalEarn)}</td><td>Total deductions</td><td class="n">${inr(totalDed)}</td></tr>
-        <tr class="netrow"><td colspan="3">Net pay (total earnings − total deductions)</td><td class="n">₹ ${inr(totalEarn - totalDed)}</td></tr>
+        <tr class="netrow"><td colspan="3">${provisional ? "Estimated net pay" : "Net pay"} (total earnings − total deductions)</td><td class="n">₹ ${inr(totalEarn - totalDed)}</td></tr>
         <tr class="words"><td colspan="4"><b>Net pay in words:</b> ${esc(amountInWords(totalEarn - totalDed))}</td></tr>
       </table>
       <table class="sign"><tr><td><div class="line">Employee signature</div></td><td><div class="line">Authorised signatory</div></td></tr></table>
-      <div class="foot">This is a computer-generated payslip. ${daily ? "Wages = wage per day × days paid." : "Loss of pay = monthly salary × unpaid days ÷ days in the month."}</div>
+      <div class="foot">${provisional ? "This is a provisional, computer-generated statement and not a final payslip. " : "This is a computer-generated payslip. "}${daily ? "Wages = wage per day × days paid." : "Loss of pay = monthly salary × unpaid days ÷ days in the month."}</div>
     </div>`;
   return html;
 }
