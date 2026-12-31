@@ -88,7 +88,7 @@ export function RemindersCard() {
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Reminders</Text>
-          <Text style={styles.sub}>A notification every day at the time you choose, for example to remember to check out.</Text>
+          <Text style={styles.sub}>An alarm every day at the time you choose, for example to remember to check out. It rings even on silent.</Text>
         </View>
       </View>
 

@@ -173,6 +173,7 @@ export default function AdminAttendance() {
                   </Text>
                   {item.status === "LEAVE" ? <Text style={styles.sub}>On leave</Text> : item.status === null ? <Text style={styles.sub}>Not marked</Text> : null}
                   {item.markedByAdmin ? <Text style={styles.byAdmin}>Marked by admin</Text> : null}
+                  {item.autoAbsent ? <Text style={styles.byAdmin}>Marked absent automatically</Text> : null}
                   {item.checkInAt ? (
                     <>
                       <Text style={styles.sub}>In {formatTime(item.checkInAt)}</Text>

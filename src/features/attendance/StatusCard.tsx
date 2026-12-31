@@ -35,7 +35,7 @@ export function StatusCard() {
     icon = "checkmark-circle";
   } else if (record?.status === "ABSENT") {
     title = "You're marked Absent";
-    detail = "Marked by your admin. Speak to them if this is wrong.";
+    detail = record.autoAbsent ? "You did not check in, so the day was marked absent. Speak to your admin if this is wrong." : "Marked by your admin. Speak to them if this is wrong.";
     icon = "close-circle-outline";
   } else if (record?.status === "LEAVE") {
     title = "You're on approved leave";

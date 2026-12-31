@@ -140,7 +140,7 @@ export default function MySalary() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.slipTitle}>{monthLabel(p.month)}</Text>
                       <Text style={styles.slipSub}>
-                        Net {formatInr(p.netPaise)} · Paid {formatDate(p.paidAt.slice(0, 10))}
+                        Net {formatInr(p.netPaise + p.expensesAddedPaise)}{p.expensesAddedPaise > 0 ? ` (incl. ${formatInr(p.expensesAddedPaise)} expenses)` : ""} · Paid {formatDate(p.paidAt.slice(0, 10))}
                       </Text>
                     </View>
                     <Pressable

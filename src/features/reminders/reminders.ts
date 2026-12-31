@@ -15,7 +15,11 @@ export interface Reminder {
 
 export const REMINDERS_SUPPORTED = Platform.OS !== "web";
 export const DEFAULT_LABEL = "Time to check out";
-const CHANNEL_ID = "reminders";
+// A new channel id: Android keeps a channel's sound and importance for good once it is created, so the old plain
+// "reminders" channel cannot be turned into an alarm.
+const CHANNEL_ID = "reminders-alarm";
+const OLD_CHANNEL_ID = "reminders";
+const ALARM_SOUND = "alarm.wav";
 const keyFor = (userId: string) => `vetan.reminders.${userId}`;
 
 export function formatClock(hour: number, minute: number): string {
@@ -65,11 +69,25 @@ export function initReminders(): void {
 
 async function ensureChannel(): Promise<void> {
   if (Platform.OS !== "android") return;
+  await Notifications.deleteNotificationChannelAsync(OLD_CHANNEL_ID).catch(() => undefined);
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: "Reminders",
+    name: "Reminder alarm",
+    description: "Daily reminders such as checking out. Rings like an alarm.",
     // eslint-disable-next-line import/namespace -- the linter cannot follow the package's re-export
-    importance: Notifications.AndroidImportance.HIGH,
-    vibrationPattern: [0, 250, 250, 250],
+    importance: Notifications.AndroidImportance.MAX,
+    sound: ALARM_SOUND,
+    // Played on the alarm volume, so it is loud even when the phone is on vibrate or the media volume is low.
+    audioAttributes: {
+      // eslint-disable-next-line import/namespace -- same reason
+      usage: Notifications.AndroidAudioUsage.ALARM,
+      // eslint-disable-next-line import/namespace -- same reason
+      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+    },
+    enableVibrate: true,
+    vibrationPattern: [0, 600, 400, 600, 400, 600, 400, 600],
+    bypassDnd: true,
+    // eslint-disable-next-line import/namespace -- same reason
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
 }
 
@@ -90,7 +108,7 @@ export async function applyReminders(list: Reminder[]): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const r of list.filter((x) => x.enabled)) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: "Vetan", body: r.label, sound: true },
+      content: { title: "Vetan", body: r.label, sound: ALARM_SOUND, priority: Notifications.AndroidNotificationPriority.MAX },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: r.hour, minute: r.minute, channelId: CHANNEL_ID },
     });
   }

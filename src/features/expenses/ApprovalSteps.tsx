@@ -31,7 +31,7 @@ export function ApprovalSteps({ claim, checker, viewer }: { claim: Expense; chec
   }
   // Whether the money has arrived matters to the person who claimed it.
   if (viewer === "claimant" && claim.stage === "APPROVED") {
-    steps.push(claim.paidOn ? ["done", `Paid on ${formatDate(claim.paidOn)}`] : ["waiting", "Payment pending"]);
+    steps.push(claim.paidOn ? ["done", `Paid on ${formatDate(claim.paidOn)}${claim.salaryMonth ? " with your salary" : ""}`] : ["waiting", "Payment pending"]);
   }
 
   return (

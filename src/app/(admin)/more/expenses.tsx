@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { useDecideExpense, useExpenseOverview, useUnpayExpense } from "../../../api/expenses";
 import type { AdminExpense, ReviewedExpense } from "../../../api/types";
 import { Button } from "../../../components/Button";
+import { SalaryTag } from "../../../components/SalaryTag";
 import { ScreenHeader } from "../../../components/ScreenHeader";
 import { DailyLimitModal } from "../../../features/expenses/DailyLimitModal";
 import { ApprovalSteps } from "../../../features/expenses/ApprovalSteps";
@@ -180,12 +181,17 @@ export default function Expenses() {
                   {e.checkedByName ? <ApprovalSteps claim={e} checker={e.checkedByName} viewer="admin" /> : null}
                   {e.status === "REJECTED" && e.reviewNote ? <Text style={styles.rejectNote}>Reason: {e.reviewNote}</Text> : null}
                   {e.paidOn ? (
-                    <View style={styles.paidRow}>
-                      <Text style={styles.paid}>✓ Paid on {formatDate(e.paidOn)}</Text>
-                      <Pressable onPress={() => undoPayment(e)} hitSlop={10} disabled={unpay.isPending} accessibilityRole="button" accessibilityLabel={`Undo payment to ${e.name}`}>
-                        <Text style={styles.undo}>Undo</Text>
-                      </Pressable>
-                    </View>
+                    <>
+                      <View style={styles.paidRow}>
+                        <Text style={styles.paid}>✓ Paid on {formatDate(e.paidOn)}</Text>
+                        {e.salaryMonth ? null : (
+                          <Pressable onPress={() => undoPayment(e)} hitSlop={10} disabled={unpay.isPending} accessibilityRole="button" accessibilityLabel={`Undo payment to ${e.name}`}>
+                            <Text style={styles.undo}>Undo</Text>
+                          </Pressable>
+                        )}
+                      </View>
+                      {e.salaryMonth ? <SalaryTag month={e.salaryMonth} /> : null}
+                    </>
                   ) : null}
                 </ClaimCard>
               ))

@@ -34,7 +34,7 @@ function useRefreshAfterPay() {
 export function usePayMonth(month: string, userId: string) {
   const done = useRefreshAfterPay();
   return useMutation({
-    mutationFn: (v: { advanceDeductedPaise: number; acknowledgeUnmarked: boolean }) =>
+    mutationFn: (v: { advanceDeductedPaise: number; acknowledgeUnmarked: boolean; includeExpenses: boolean }) =>
       api<{ row: PayrollRow }>(`/payroll/${month}/${userId}/pay`, { method: "POST", body: JSON.stringify(v) }),
     onSuccess: done,
   });

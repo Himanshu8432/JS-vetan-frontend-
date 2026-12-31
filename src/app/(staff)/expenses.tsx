@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useCancelExpense, useMyExpenses } from "../../api/expenses";
 import { Button } from "../../components/Button";
 import { StatusPill } from "../../components/StatusPill";
+import { SalaryTag } from "../../components/SalaryTag";
 import { ReceiptLink } from "../../features/expenses/ReceiptViewer";
 import { ApprovalSteps } from "../../features/expenses/ApprovalSteps";
 import { ApprovalsCard } from "../../features/expenses/ApprovalsCard";
@@ -94,6 +95,7 @@ export default function MyExpenses() {
                       <StatusPill label={LABEL[e.stage]} tone={TONE[e.stage]} />
                     </View>
                     <Text style={styles.note}>{e.note}</Text>
+                    {e.salaryMonth ? <SalaryTag month={e.salaryMonth} /> : null}
                     <ReceiptLink claim={e} />
                     <ApprovalSteps claim={e} checker={e.checkedByName} viewer="claimant" />
                     {e.status === "REJECTED" && e.reviewNote ? <Text style={styles.rejectNote}>Reason: {e.reviewNote}</Text> : null}

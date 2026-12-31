@@ -88,6 +88,7 @@ export interface AttendanceRow {
   hasPhotos: boolean;
   hasLocation: boolean;
   markedByAdmin: boolean; // the admin set this by hand and the person did not check in
+  autoAbsent: boolean; // nobody marked it: the person did not check in and the app marked the day absent
 }
 
 export interface AttendanceDay {
@@ -103,6 +104,7 @@ export interface AttendanceRecord {
   checkInAt: string | null;
   checkOutAt: string | null;
   markedByAdmin: boolean;
+  autoAbsent: boolean;
 }
 
 // One side of a day (check-in or check-out): when, the selfie and where it was taken.
@@ -265,7 +267,10 @@ export interface PayrollRow {
   grossPaise: number;
   advanceDuePaise: number;
   advanceDeductedPaise: number;
-  netPaise: number;
+  netPaise: number; // the salary after the advance. Expenses are separate.
+  expensesPaise: number; // approved expense claims paid with this salary (or that would be added now)
+  expenseCount: number;
+  totalPayablePaise: number; // netPaise + expensesPaise: what the person is handed
   payslipStatus: "PAID" | "PENDING";
   paidAt: string | null;
 }
@@ -283,6 +288,7 @@ export interface PayrollReport {
     netPaise: number;
     paidCount: number;
     pendingCount: number;
+    expensesPaise: number;
     netPendingPaise: number;
   };
   items: PayrollRow[];
@@ -299,7 +305,7 @@ export interface MySalary {
   month: string;
   today: string;
   estimate: PayrollRow | null;
-  payslips: { month: string; grossPaise: number; advanceDeductedPaise: number; netPaise: number; paidAt: string }[];
+  payslips: { month: string; grossPaise: number; advanceDeductedPaise: number; netPaise: number; expensesAddedPaise: number; paidAt: string }[];
 }
 
 export interface PayslipDoc {
@@ -319,6 +325,7 @@ export interface Expense {
   stage: ExpenseStage;
   rejectedBy: "ADMIN" | "SUB_ADMIN" | null;
   paidOn: string | null; // null on an approved claim = not paid yet
+  salaryMonth: string | null; // paid together with that month's salary ("Added to salary")
   editable: boolean; // the claimant can still change it: nobody has approved or decided it
   hasReceipt: boolean; // false only for claims made before receipts were required, or whose receipt was cleared after a year
   category: ExpenseCategory;
@@ -386,7 +393,7 @@ export interface ExpenseStatement {
   companyName: string;
   companyAddress: string | null;
   employee: { name: string; employeeCode: string; designation: string; team: string | null; joinedOn: string };
-  items: { id: string; date: string; category: ExpenseCategory; note: string; amountPaise: number; paidOn: string | null }[];
+  items: { id: string; date: string; category: ExpenseCategory; note: string; amountPaise: number; paidOn: string | null; salaryMonth: string | null }[];
   totals: { totalPaise: number; paidPaise: number; unpaidPaise: number; notIncludedCount: number };
 }
 
@@ -432,6 +439,7 @@ export type NotificationKind =
   | "TASK_ASSIGNED"
   | "TASK_DONE"
   | "HOLIDAY_ADDED"
+  | "ABSENT_MARKED"
   | "GENERAL";
 
 export interface AppNotification {

@@ -120,6 +120,7 @@ export default function MyAttendance() {
                       <Text style={styles.exSub}>
                         {formatDayLong(d.date)}
                         {d.markedByAdmin ? " · Marked by admin" : ""}
+                        {d.autoAbsent ? " · Not checked in" : ""}
                       </Text>
                     </View>
                   </View>

@@ -69,6 +69,8 @@ function payslipBlock(row: PayrollRow, companyName: string, companyAddress: stri
   const lop = daily ? 0 : Math.max(0, monthly - row.grossPaise);
   const lopDays = Math.max(0, row.daysInMonth - row.daysPaid);
   const earnings: [string, number][] = daily ? [[`Wages (${paidDays(row)})`, row.grossPaise]] : [["Basic salary", monthly]];
+  // Approved expense claims paid together with the salary.
+  if (row.expensesPaise > 0) earnings.push([`Expense reimbursement (${row.expenseCount} claim${row.expenseCount === 1 ? "" : "s"})`, row.expensesPaise]);
   const deductions: [string, number][] = [];
   if (!daily) deductions.push([`Loss of pay (${lopDays} day${lopDays === 1 ? "" : "s"})`, lop]);
   deductions.push(["Advance recovery", row.advanceDeductedPaise]);
@@ -105,8 +107,8 @@ function payslipBlock(row: PayrollRow, companyName: string, companyAddress: stri
         <tr><th style="width:32%">Earnings</th><th class="n" style="width:18%">Amount (₹)</th><th style="width:32%">Deductions</th><th class="n" style="width:18%">Amount (₹)</th></tr>
         ${Array.from({ length: Math.max(rows, 3) }, (_, i) => body(i)).join("")}
         <tr class="totals"><td>Total earnings</td><td class="n">${inr(totalEarn)}</td><td>Total deductions</td><td class="n">${inr(totalDed)}</td></tr>
-        <tr class="netrow"><td colspan="3">Net pay (total earnings − total deductions)</td><td class="n">₹ ${inr(row.netPaise)}</td></tr>
-        <tr class="words"><td colspan="4"><b>Net pay in words:</b> ${esc(amountInWords(row.netPaise))}</td></tr>
+        <tr class="netrow"><td colspan="3">Net pay (total earnings − total deductions)</td><td class="n">₹ ${inr(totalEarn - totalDed)}</td></tr>
+        <tr class="words"><td colspan="4"><b>Net pay in words:</b> ${esc(amountInWords(totalEarn - totalDed))}</td></tr>
       </table>
       <table class="sign"><tr><td><div class="line">Employee signature</div></td><td><div class="line">Authorised signatory</div></td></tr></table>
       <div class="foot">This is a computer-generated payslip. ${daily ? "Wages = wage per day × days paid." : "Loss of pay = monthly salary × unpaid days ÷ days in the month."}</div>
@@ -131,7 +133,7 @@ function expenseBlock(doc: ExpenseStatement): string {
   const e = doc.employee;
   const rows = doc.items
     .map(
-      (it, i) => `<tr><td class="n" style="width:6%">${i + 1}</td><td style="width:14%">${esc(formatDate(it.date))}</td><td style="width:14%">${esc(CATEGORY_META[it.category].label)}</td><td>${esc(it.note)}</td><td style="width:16%">${it.paidOn ? `<span class="paidtxt">Paid ${esc(formatDate(it.paidOn))}</span>` : `<span class="pendingtxt">Not paid yet</span>`}</td><td class="n" style="width:16%">${inrPlain(it.amountPaise)}</td></tr>`,
+      (it, i) => `<tr><td class="n" style="width:6%">${i + 1}</td><td style="width:14%">${esc(formatDate(it.date))}</td><td style="width:14%">${esc(CATEGORY_META[it.category].label)}</td><td>${esc(it.note)}</td><td style="width:16%">${it.paidOn ? `<span class="paidtxt">${it.salaryMonth ? "Added to salary" : "Paid " + esc(formatDate(it.paidOn))}</span>` : `<span class="pendingtxt">Not paid yet</span>`}</td><td class="n" style="width:16%">${inrPlain(it.amountPaise)}</td></tr>`,
     )
     .join("");
   const empty = doc.items.length === 0 ? `<tr><td colspan="6" style="text-align:center;padding:18px">No approved expense claims for this month.</td></tr>` : "";

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { fetchExpenseStatement } from "../../../api/expenses";
 import { usePayMonth, usePayrollRow, useUndoPayment } from "../../../api/payroll";
 import { Avatar } from "../../../components/Avatar";
@@ -27,6 +27,7 @@ export default function PayScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyPdf, setBusyPdf] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const [includeExpenses, setIncludeExpenses] = useState(true);
 
   const title = month ? monthLabel(month) : "Salary";
 
@@ -58,6 +59,9 @@ export default function PayScreen() {
   const parsed = rupeesInputToPaise(inputText === "" ? "0" : inputText);
   const deduct = paid ? row.advanceDeductedPaise : parsed ?? 0;
   const net = row.grossPaise - deduct;
+  // Approved expense claims that go out with this salary (already inside the payslip once it is paid).
+  const expenses = paid ? row.expensesPaise : includeExpenses ? row.expensesPaise : 0;
+  const total = net + expenses;
   const blocked = !ended ? "This month is not over yet. You can pay it on its last day or later." : row.grossPaise === 0 ? "There are no paid days this month, so there is nothing to pay." : null;
 
   function submit() {
@@ -72,12 +76,13 @@ export default function PayScreen() {
     confirmAction({
       title: "Mark as paid?",
       message:
-        `Pay ${formatInr(row.grossPaise - parsed)} to ${row.name} for ${title}.` +
+        `Pay ${formatInr(row.grossPaise - parsed + (includeExpenses ? row.expensesPaise : 0))} to ${row.name} for ${title}.` +
         (parsed > 0 ? ` ${formatInr(parsed)} of their advance will be deducted.` : "") +
+        (includeExpenses && row.expensesPaise > 0 ? ` This includes ${formatInr(row.expensesPaise)} of approved expenses (${row.expenseCount} claim${row.expenseCount === 1 ? "" : "s"}), which will be marked as paid.` : "") +
         (unmarked > 0 ? ` ${unmarked} day${unmarked === 1 ? " is" : "s are"} not marked and will not be paid.` : "") +
         " The app records the payment; you pay the money yourself.",
       confirmLabel: "Mark as paid",
-      onConfirm: () => pay.mutate({ advanceDeductedPaise: parsed, acknowledgeUnmarked: unmarked > 0 }, { onError: (e) => setActionError(e.message) }),
+      onConfirm: () => pay.mutate({ advanceDeductedPaise: parsed, acknowledgeUnmarked: unmarked > 0, includeExpenses }, { onError: (e) => setActionError(e.message) }),
     });
   }
 
@@ -163,7 +168,35 @@ export default function PayScreen() {
               {formatInr(net)}
             </Text>
           </View>
+          {row.expensesPaise > 0 ? (
+            <>
+              <View style={[styles.row, styles.rowBorder]}>
+                <Text style={styles.key}>
+                  Approved expenses ({row.expenseCount})
+                </Text>
+                <Text style={styles.value}>{paid || includeExpenses ? `+ ${formatInr(row.expensesPaise)}` : "Not added"}</Text>
+              </View>
+              <View style={[styles.row, styles.rowBorder]}>
+                <Text style={[styles.key, styles.netKey]}>Total to pay</Text>
+                <Text style={[styles.value, styles.netValue]} accessibilityLabel={`Total to pay ${formatInr(total)}`}>
+                  {formatInr(total)}
+                </Text>
+              </View>
+            </>
+          ) : null}
         </View>
+
+        {!paid && row.expensesPaise > 0 ? (
+          <View style={styles.expenseBox}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.expenseTitle}>Add approved expenses to this salary</Text>
+              <Text style={[styles.hint, { marginTop: 2 }]}>
+                {row.expenseCount} approved claim{row.expenseCount === 1 ? "" : "s"} worth {formatInr(row.expensesPaise)} are still unpaid. They are paid with the salary and tagged &quot;Added to salary&quot;.
+              </Text>
+            </View>
+            <Switch value={includeExpenses} onValueChange={setIncludeExpenses} trackColor={{ true: colors.primary, false: colors.border }} accessibilityLabel="Add approved expenses to this salary" />
+          </View>
+        ) : null}
 
         {!paid ? (
           <>
@@ -232,6 +265,8 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   hero: { alignItems: "center", paddingVertical: 8, marginBottom: 14 },
   name: { fontSize: font.size.xl, fontWeight: font.weight.bold, color: colors.text, marginTop: 8 },
+  expenseBox: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 12, marginTop: 14 },
+  expenseTitle: { fontSize: font.size.md, fontWeight: font.weight.semibold, color: colors.text },
   muted: { fontSize: font.size.sm, color: colors.muted },
   section: { fontSize: font.size.xs, fontWeight: font.weight.semibold, color: colors.muted, letterSpacing: 0.6, marginTop: 14, marginBottom: 8 },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16 },
