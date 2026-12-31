@@ -45,7 +45,7 @@ export function StatusCard() {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.kicker}>Today's status</Text>
+      <Text style={styles.kicker}>Today&apos;s status</Text>
       <View style={styles.titleRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} accessibilityLiveRegion="polite">

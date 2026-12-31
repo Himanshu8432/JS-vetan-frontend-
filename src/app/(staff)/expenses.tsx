@@ -95,7 +95,7 @@ export default function MyExpenses() {
                       <StatusPill label={LABEL[e.stage]} tone={TONE[e.stage]} />
                     </View>
                     <Text style={styles.note}>{e.note}</Text>
-                    {e.salaryMonth ? <SalaryTag month={e.salaryMonth} /> : null}
+                    {e.salaryMonth ? <SalaryTag month={e.salaryMonth} pending={!e.paidOn} /> : null}
                     <ReceiptLink claim={e} />
                     <ApprovalSteps claim={e} checker={e.checkedByName} viewer="claimant" />
                     {e.status === "REJECTED" && e.reviewNote ? <Text style={styles.rejectNote}>Reason: {e.reviewNote}</Text> : null}

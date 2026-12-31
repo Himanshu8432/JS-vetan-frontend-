@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { usePayExpenses } from "../../api/expenses";
+import { useAddExpensesToSalary, usePayExpenses, useRemoveExpenseFromSalary } from "../../api/expenses";
 import type { ReviewedExpense } from "../../api/types";
+import { SalaryTag } from "../../components/SalaryTag";
 import { confirmAction } from "../../lib/confirm";
 import { formatInr } from "../../lib/format";
 import { colors, font, radius } from "../../theme/theme";
@@ -11,9 +12,34 @@ import { ClaimCard } from "./ClaimCard";
 // Which approved claims are ticked, and paying them.
 export function usePaySelection(claims: ReviewedExpense[], onError: (message: string | null) => void) {
   const pay = usePayExpenses();
+  const addToSalary = useAddExpensesToSalary();
+  const remove = useRemoveExpenseFromSalary();
   const [ticked, setTicked] = useState<string[]>([]);
-  // Worked out from the current list, so a claim that has since been paid elsewhere drops out of the selection.
-  const chosen = claims.filter((c) => ticked.includes(c.id));
+  // Claims already lined up for a salary are not picked again. Worked out from the current list, so a claim that has since been paid elsewhere drops out of the selection.
+  const open = claims.filter((c) => !c.salaryMonth);
+  const chosen = open.filter((c) => ticked.includes(c.id));
+
+  function addClaims(list: ReviewedExpense[]) {
+    const total = list.reduce((sum, c) => sum + c.amountPaise, 0);
+    const people = new Set(list.map((c) => c.userId)).size;
+    confirmAction({
+      title: `Add ${formatInr(total)} to salary?`,
+      message: `${people === 1 ? list[0]!.name : `${people} people`} will get this together with the salary. It shows as paid once the salary is marked as paid.`,
+      confirmLabel: "Add to salary",
+      onConfirm: () => {
+        onError(null);
+        addToSalary.mutate(
+          list.map((c) => c.id),
+          { onSuccess: () => setTicked([]), onError: (err) => onError(err.message) },
+        );
+      },
+    });
+  }
+
+  function takeOff(c: ReviewedExpense) {
+    onError(null);
+    remove.mutate(c.id, { onError: (err) => onError(err.message) });
+  }
 
   function payClaims(list: ReviewedExpense[]) {
     const total = list.reduce((sum, c) => sum + c.amountPaise, 0);
@@ -22,8 +48,8 @@ export function usePaySelection(claims: ReviewedExpense[], onError: (message: st
     for (const c of list) perPerson.set(c.userId, { name: c.name, paise: (perPerson.get(c.userId)?.paise ?? 0) + c.amountPaise });
 
     confirmAction({
-      title: `Mark ${formatInr(total)} as paid?`,
-      message: `${[...perPerson.values()].map((p) => `${p.name}: ${formatInr(p.paise)}`).join("\n")}\n\nPay them yourself; the app only records it.`,
+      title: `Mark ${formatInr(total)} as paid directly?`,
+      message: `${[...perPerson.values()].map((p) => `${p.name}: ${formatInr(p.paise)}`).join("\n")}\n\nUse this only if you paid them separately (cash or transfer). To pay with salary, use Add to salary.`,
       confirmLabel: "Mark paid",
       onConfirm: () => {
         onError(null);
@@ -37,25 +63,28 @@ export function usePaySelection(claims: ReviewedExpense[], onError: (message: st
 
   return {
     chosen,
-    busy: pay.isPending,
+    busy: pay.isPending || addToSalary.isPending || remove.isPending,
     isTicked: (id: string) => ticked.includes(id),
     toggle: (id: string) => setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id])),
-    setAll: (on: boolean) => setTicked(on ? claims.map((c) => c.id) : []),
+    setAll: (on: boolean) => setTicked(on ? open.map((c) => c.id) : []),
+    open,
     payClaims,
+    addClaims,
+    takeOff,
   };
 }
 
 type Selection = ReturnType<typeof usePaySelection>;
 
 export function ToPayList({ claims, totalPaise, selection }: { claims: ReviewedExpense[]; totalPaise: number; selection: Selection }) {
-  const all = claims.length > 0 && selection.chosen.length === claims.length;
+  const all = selection.open.length > 0 && selection.chosen.length === selection.open.length;
   return (
     <>
       <View style={styles.head}>
         <Text style={styles.section}>
           TO PAY{claims.length > 0 ? ` · ${formatInr(totalPaise)}` : ""}
         </Text>
-        {claims.length > 1 ? (
+        {selection.open.length > 1 ? (
           <Pressable onPress={() => selection.setAll(!all)} hitSlop={10} accessibilityRole="button">
             <Text style={styles.link}>{all ? "Clear selection" : "Select all"}</Text>
           </Pressable>
@@ -70,26 +99,51 @@ export function ToPayList({ claims, totalPaise, selection }: { claims: ReviewedE
           return (
             <ClaimCard key={e.id} claim={e}>
               {e.checkedByName ? <Text style={styles.checked}>Approved first by {e.checkedByName}</Text> : null}
-              <View style={styles.row}>
-                <Pressable
-                  onPress={() => selection.toggle(e.id)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={`Select claim of ${formatInr(e.amountPaise)} from ${e.name}`}
-                  style={styles.select}
-                >
-                  <Ionicons name={on ? "checkbox" : "square-outline"} size={24} color={on ? colors.primary : colors.muted} />
-                  <Text style={styles.selectText}>{on ? "Selected" : "Select"}</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => selection.payClaims([e])}
-                  disabled={selection.busy}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Pay claim of ${formatInr(e.amountPaise)} to ${e.name}`}
-                  style={styles.pay}
-                >
-                  <Text style={styles.payText}>Pay</Text>
-                </Pressable>
+              <View style={styles.footer}>
+                {e.salaryMonth ? (
+                  <>
+                    <SalaryTag month={e.salaryMonth} pending />
+                    <View style={styles.pendingRow}>
+                      <Text style={styles.hint}>Pays when the salary is marked paid</Text>
+                      <Pressable onPress={() => selection.takeOff(e)} disabled={selection.busy} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Take claim from ${e.name} off the salary`}>
+                        <Text style={styles.link}>Take off salary</Text>
+                      </Pressable>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <Pressable
+                      onPress={() => selection.toggle(e.id)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: on }}
+                      accessibilityLabel={`Select claim of ${formatInr(e.amountPaise)} from ${e.name}`}
+                      style={styles.select}
+                    >
+                      <Ionicons name={on ? "checkbox" : "square-outline"} size={24} color={on ? colors.primary : colors.muted} />
+                      <Text style={styles.selectText}>{on ? "Selected" : "Select to pay several together"}</Text>
+                    </Pressable>
+                    <View style={styles.actions}>
+                      <Pressable
+                        onPress={() => selection.payClaims([e])}
+                        disabled={selection.busy}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Mark claim from ${e.name} as paid directly`}
+                        style={[styles.btn, styles.btnOutline]}
+                      >
+                        <Text style={styles.btnOutlineText}>Paid directly</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => selection.addClaims([e])}
+                        disabled={selection.busy}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Add claim of ${formatInr(e.amountPaise)} from ${e.name} to salary`}
+                        style={[styles.btn, styles.btnPrimary]}
+                      >
+                        <Text style={styles.payText}>Add to salary</Text>
+                      </Pressable>
+                    </View>
+                  </>
+                )}
               </View>
             </ClaimCard>
           );
@@ -106,15 +160,20 @@ export function PayBar({ selection }: { selection: Selection }) {
   const total = chosen.reduce((sum, c) => sum + c.amountPaise, 0);
   return (
     <View style={styles.bar}>
-      <View style={{ flex: 1 }}>
+      <View style={styles.barHead}>
         <Text style={styles.barTotal}>{formatInr(total)}</Text>
         <Text style={styles.barCount}>
           {chosen.length} claim{chosen.length === 1 ? "" : "s"} selected
         </Text>
       </View>
-      <Pressable onPress={() => selection.payClaims(chosen)} disabled={busy} accessibilityRole="button" style={[styles.pay, styles.barPay, busy && { opacity: 0.5 }]}>
-        <Text style={styles.payText}>Pay selected</Text>
-      </Pressable>
+      <View style={styles.actions}>
+        <Pressable onPress={() => selection.payClaims(chosen)} disabled={busy} accessibilityRole="button" style={[styles.btn, styles.btnOutline, busy && { opacity: 0.5 }]}>
+          <Text style={styles.btnOutlineText}>Paid directly</Text>
+        </Pressable>
+        <Pressable onPress={() => selection.addClaims(chosen)} disabled={busy} accessibilityRole="button" style={[styles.btn, styles.btnPrimary, busy && { opacity: 0.5 }]}>
+          <Text style={styles.payText}>Add to salary</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -125,13 +184,19 @@ const styles = StyleSheet.create({
   link: { fontSize: font.size.sm, color: colors.primary, fontWeight: font.weight.semibold },
   empty: { fontSize: font.size.sm, color: colors.muted },
   checked: { fontSize: font.size.xs, color: colors.muted, marginTop: 6 },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10 },
-  select: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingRight: 12 },
+  footer: { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  pendingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 6, minHeight: 36 },
+  hint: { flex: 1, fontSize: font.size.xs, color: colors.muted, paddingRight: 12 },
+  actions: { flexDirection: "row", gap: 10, marginTop: 6 },
+  btn: { flex: 1, minHeight: 46, paddingHorizontal: 12, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  btnPrimary: { backgroundColor: colors.primary },
+  btnOutline: { borderWidth: 1.5, borderColor: colors.primary, backgroundColor: colors.card },
+  btnOutlineText: { color: colors.primary, fontWeight: font.weight.semibold, fontSize: font.size.sm },
+  select: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, alignSelf: "flex-start" },
   selectText: { fontSize: font.size.sm, color: colors.text },
-  pay: { minHeight: 44, minWidth: 110, paddingHorizontal: 18, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
   payText: { color: colors.white, fontWeight: font.weight.semibold, fontSize: font.size.sm },
-  bar: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 16, paddingVertical: 10 },
+  bar: { backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 },
+  barHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
   barTotal: { fontSize: font.size.lg, fontWeight: font.weight.bold, color: colors.text },
   barCount: { fontSize: font.size.xs, color: colors.muted },
-  barPay: { minWidth: 140 },
 });

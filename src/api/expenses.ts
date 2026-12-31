@@ -48,6 +48,23 @@ export function usePayExpenses() {
   });
 }
 
+// Lines claims up to be paid with the person's salary. They are paid when that salary is marked as paid.
+export function useAddExpensesToSalary() {
+  const done = useRefreshExpenses();
+  return useMutation({
+    mutationFn: (ids: string[]) => api<{ count: number; totalPaise: number }>("/expenses/add-to-salary", { method: "POST", body: JSON.stringify({ ids }) }),
+    onSettled: done,
+  });
+}
+
+export function useRemoveExpenseFromSalary() {
+  const done = useRefreshExpenses();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/expenses/${id}/remove-from-salary`, { method: "POST" }),
+    onSettled: done,
+  });
+}
+
 export function useUnpayExpense() {
   const done = useRefreshExpenses();
   return useMutation({
