@@ -168,7 +168,7 @@ export default function AdminHome() {
 
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Text style={styles.cardTitle}>Today's attendance</Text>
+            <Text style={styles.cardTitle}>Today&apos;s attendance</Text>
             <Pressable onPress={() => router.navigate("/attendance")} accessibilityRole="button">
               <Text style={styles.link}>View all</Text>
             </Pressable>

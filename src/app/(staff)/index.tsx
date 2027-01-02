@@ -7,6 +7,7 @@ import { useMyTasks } from "../../api/tasks";
 import { HomeHeader } from "../../components/HomeHeader";
 import { Ionicons } from "@expo/vector-icons";
 import { StatBox } from "../../components/StatBox";
+import { ManageAttendanceCard } from "../../features/attendance/ManageAttendanceCard";
 import { ApprovalsCard } from "../../features/expenses/ApprovalsCard";
 import { StatusCard } from "../../features/attendance/StatusCard";
 import { LocationCard } from "../../features/location/LocationCard";
@@ -48,6 +49,7 @@ export default function StaffHome() {
       >
         <StatusCard />
 
+        <ManageAttendanceCard />
         <ApprovalsCard />
 
         <LocationCard onlyWhenBlocked />

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { unregisterPush } from "../features/notifications/push";
 import { clearScheduledReminders } from "../features/reminders/reminders";
 import { ApiError, api, login, logoutRequest, setSessionExpiredHandler, tokenStore, type ApiUser } from "../api/client";
 
@@ -33,6 +34,7 @@ export const useAuth = create<AuthState>((set) => ({
   },
 
   async signOut() {
+    await unregisterPush(); // needs the session, so before logging out
     await logoutRequest();
     await clearScheduledReminders();
     set({ user: null });

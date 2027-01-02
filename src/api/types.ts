@@ -89,6 +89,8 @@ export interface AttendanceRow {
   hasLocation: boolean;
   markedByAdmin: boolean; // the admin set this by hand and the person did not check in
   autoAbsent: boolean; // nobody marked it: the person did not check in and the app marked the day absent
+  markedByName: string | null; // who set a hand-marked day (the admin or a sub admin)
+  markedBySubAdmin: boolean;
 }
 
 export interface AttendanceDay {
@@ -442,6 +444,7 @@ export type NotificationKind =
   | "TASK_DONE"
   | "HOLIDAY_ADDED"
   | "ABSENT_MARKED"
+  | "ATTENDANCE_CHANGED"
   | "GENERAL";
 
 export interface AppNotification {

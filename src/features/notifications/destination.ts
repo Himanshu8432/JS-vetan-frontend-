@@ -25,6 +25,8 @@ export function destinationFor(kind: NotificationKind, role: "ADMIN" | "STAFF" |
       return "/more/tasks";
     case "ABSENT_MARKED":
       return "/attendance";
+    case "ATTENDANCE_CHANGED":
+      return "/attendance"; // only the admin gets these
     case "HOLIDAY_ADDED":
       return "/holidays";
     default:
@@ -45,5 +47,6 @@ export const KIND_ICON: Record<NotificationKind, "mail-unread-outline" | "wallet
   TASK_DONE: "checkbox-outline",
   HOLIDAY_ADDED: "sunny-outline",
   ABSENT_MARKED: "notifications-outline",
+  ATTENDANCE_CHANGED: "notifications-outline",
   GENERAL: "notifications-outline",
 };

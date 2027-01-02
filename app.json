@@ -58,7 +58,7 @@
         {
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#0B4A9E",
-          "sounds": ["./assets/sounds/alarm.wav"]
+          "sounds": ["./assets/sounds/alarm.wav", "./assets/sounds/notify.wav"]
         }
       ],
       [
@@ -72,6 +72,7 @@
     ],
     "scheme": "vetan",
     "extra": {
+      "pushEnabled": false,
       "router": {
         "asyncRoutes": {
           "web": true
